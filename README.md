@@ -21,6 +21,7 @@ one model, authentication, and entity classes generated from the server's model.
 - [Prerequisites](#prerequisites)
 - [Running it](#running-it)
   - [Building for production](#building-for-production)
+  - [Running in Docker](#running-in-docker)
 - [Entity classes are generated](#entity-classes-are-generated)
 - [Quinn, the assistant](#quinn-the-assistant)
   - [Budgets and the usage page](#budgets-and-the-usage-page)
@@ -187,10 +188,24 @@ straight into `wwwroot` rather than in the `browser/` folder Angular uses by def
 Outside Development the server needs two certificates for its OAuth tokens, set through environment
 variables, and serves sign-in over HTTPS only: open `https://localhost:5001`.  The server's
 [Running in Production](https://github.com/Breeze/temphire.server#running-in-production) shows how
-to make the certificates and point the server at them.
+to make the certificates and point the server at them; [Running in Docker](#running-in-docker)
+below is a complete configuration.
 
 `Program.cs` already serves static files and falls back to `index.html`, so the whole app is then
 available from the server's own origin and no CORS is involved.
+
+### Running in Docker
+
+`Dockerfile` builds one image with the server and the client, and `compose.yaml` runs it next to
+SQL Server, in the Production environment over HTTPS:
+
+```powershell
+.\docker\New-TempHireSecrets.ps1    # .env and the certificates; not committed
+docker compose up --build -d        # then https://localhost:8443
+```
+
+[docker/README.md](docker/README.md) has the details: what the script creates, Quinn with Ollama or
+Claude, the volumes, and what to change for a real deployment.
 
 ---
 
