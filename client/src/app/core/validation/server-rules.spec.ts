@@ -225,6 +225,50 @@ describe('the server validation rules on the client', () => {
       }
     });
 
+    it('wants a number the North American Numbering Plan can have', () => {
+      // The same cases as the server's SaveRulesTests and the .ivproj's regexTests.
+      const possible = [
+        '(800) 555-1234', // toll-free
+        '(959) 555-1234', // an area code in use, although 959 is a reserved exchange
+        '(212) 555-0123', // the fictional 555-0100 to 555-0199
+        '(206) 555-1212', // directory assistance
+        '(206) 201-1234', // 0 or 1 in the middle of an exchange
+        '(787) 976-1234', // Puerto Rico
+        '+1 340-555-1234', // the U.S. Virgin Islands
+      ];
+      for (const number of possible) {
+        expect(messagesFor('PhoneNumber', { number }, 'number'), number).toEqual([]);
+      }
+
+      const impossible = [
+        '(106) 555-1234', // area codes start with 2-9
+        '(006) 555-1234',
+        '(911) 555-1234', // N11 service codes
+        '(411) 555-1234',
+        '(292) 555-1234', // N9X, reserved for expanding the plan
+        '(999) 555-1234',
+        '(375) 555-1234', // reserved blocks 37X and 96X
+        '(965) 555-1234',
+        '(950) 555-1234',
+        '(206) 155-1234', // exchanges start with 2-9
+        '(206) 055-1234',
+        '(206) 411-1234', // N11 service codes
+        '(206) 911-1234',
+        '(206) 950-1234', // carrier access
+        '(206) 958-1234', // plant test
+        '(206) 959-1234',
+        '1-106-555-1234',
+        '1206555123', // a leading 1 isn't a country code when the rest is 9 digits
+        '+1 (911) 555-1234',
+        '2069111234',
+      ];
+      for (const number of impossible) {
+        expect(messagesFor('PhoneNumber', { number }, 'number'), number).toEqual([
+          "'Phone number' must be a U.S. phone number, like (206) 555-1234",
+        ]);
+      }
+    });
+
     it('leaves invalid dates to Breeze, which has a date rule for every date property', () => {
       const { manager, resource, service } = setUp();
       // A start date after the dates of birth below; Breeze's default, 1 January 1900, is before them.
