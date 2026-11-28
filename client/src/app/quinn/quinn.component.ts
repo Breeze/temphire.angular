@@ -7,7 +7,7 @@ import { TextareaModule } from '@openng/optimus-ui/textarea';
 import { LinkPeoplePipe } from './link-people.pipe';
 import { MarkdownPipe } from './markdown.pipe';
 import { QuinnLogoComponent } from './quinn-logo.component';
-import { EXAMPLE_QUESTIONS, QuinnService } from './quinn.service';
+import { QuinnService } from './quinn.service';
 
 /**
  * Quinn, the TempHire assistant: a round launcher button in the bottom right corner, and a chat
@@ -41,7 +41,6 @@ import { EXAMPLE_QUESTIONS, QuinnService } from './quinn.service';
 })
 export class QuinnComponent {
   protected readonly quinn = inject(QuinnService);
-  protected readonly examples = EXAMPLE_QUESTIONS;
   private readonly router = inject(Router);
 
   private readonly messageList = viewChild.required<ElementRef<HTMLElement>>('messageList');

@@ -132,7 +132,7 @@
 
       @if (message.intro) {
         <div class="quinn-examples">
-          @for (example of examples; track example.label) {
+          @for (example of quinn.examples(); track example.label) {
             <button
               type="button"
               class="quinn-examples__chip"

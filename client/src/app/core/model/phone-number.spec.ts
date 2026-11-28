@@ -3,6 +3,7 @@ import { formatPhoneNumber } from './phone-number';
 /**
  * The preferred way to write a phone number, `(206) 555-1234`, from any of the formats the
  * `PHONE_NUMBER_FORMAT` rule accepts.  The phone list applies it on blur, to valid numbers only.
+ * The same cases as the server's `PhoneNumberFormatterTests`, for its C# twin.
  */
 describe('formatPhoneNumber', () => {
   it('writes every accepted format as (206) 555-1234', () => {

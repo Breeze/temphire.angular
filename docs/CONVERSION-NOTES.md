@@ -230,7 +230,8 @@ Everything below is a conscious departure from the original.
 - *A phone number is one field.* The original had an area code field and a number field. The
   number now takes the whole U.S. number in any of the common formats, and a valid one is
   rewritten as `(206) 555-1234` when the user leaves the field (`formatPhoneNumber` in
-  `core/model/phone-number.ts`).
+  `core/model/phone-number.ts`).  The server's save writes every phone number that way as well,
+  with its C# twin (`PhoneNumberFormatter`), so a save from elsewhere stores the same format.
 - *An unsaved-changes prompt now guards route exit* (`pendingChangesGuard`), covering what
   `IScreen.CanClose` + `OnNavigatingFrom` did when the shell switched workspaces.
 

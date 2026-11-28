@@ -7,7 +7,7 @@ import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../core/services/auth.service';
 import { EventAggregator } from '../core/services/event-aggregator';
-import { QuinnService } from './quinn.service';
+import { LOOKUP_QUESTIONS, QuinnService } from './quinn.service';
 
 @Component({ template: '' })
 class PageStub {}
@@ -31,7 +31,13 @@ describe('QuinnService', () => {
       .filter((m) => m.role === 'assistant')
       .at(-1)!;
 
+  /** Anna's roles: an editor (who can also read), unless a test says otherwise. */
+  const canEdit = signal(true);
+  const canRead = signal(true);
+
   beforeEach(() => {
+    canEdit.set(true);
+    canRead.set(true);
     TestBed.configureTestingModule({
       providers: [
         QuinnService,
@@ -43,12 +49,55 @@ describe('QuinnService', () => {
         ]),
         {
           provide: AuthService,
-          useValue: { username: signal('anna@harbor.test'), tenantName: signal('Harbor Staffing') },
+          useValue: {
+            username: signal('anna@harbor.test'),
+            tenantName: signal('Harbor Staffing'),
+            canEditStaffing: canEdit,
+            canReadStaffing: canRead,
+          },
         },
       ],
     });
     quinn = TestBed.inject(QuinnService);
     http = TestBed.inject(HttpTestingController);
+  });
+
+  it('tells an editor that it can also update addresses and phone numbers', () => {
+    quinn.open();
+
+    const intro = quinn.messages()[0];
+    expect(intro.intro).toBe(true);
+    expect(intro.content).toMatch(/^Hi Anna!.*Harbor Staffing/s);
+    expect(intro.content).toContain("update someone's address or phone number");
+    expect(quinn.examples().map((e) => e.label)).toEqual([
+      ...LOOKUP_QUESTIONS.map((e) => e.label),
+      'Change an address',
+      'Change a phone number',
+      'Ask me about my name',
+    ]);
+  });
+
+  it('offers a reader the lookups, but no updates', () => {
+    canEdit.set(false);
+    quinn.open();
+
+    const intro = quinn.messages()[0].content;
+    expect(intro).toMatch(/work history\. Try one of these/);
+    expect(intro).not.toContain('address');
+    expect(quinn.examples().map((e) => e.label)).toEqual([...LOOKUP_QUESTIONS.map((e) => e.label), 'Ask me about my name']);
+  });
+
+  it("tells a user without a role that it can't look anything up for them", () => {
+    canEdit.set(false);
+    canRead.set(false);
+    quinn.open();
+
+    const intro = quinn.messages()[0].content;
+    expect(intro).toMatch(/^Hi Anna!/);
+    expect(intro).toContain("doesn't have access to **Harbor Staffing**'s staffing data");
+    expect(intro).not.toContain('I can look things up');
+    // Only the question Quinn can answer without the data.
+    expect(quinn.examples().map((e) => e.label)).toEqual(['Ask me about my name']);
   });
 
   it('closes the pane whenever the route changes', async () => {
