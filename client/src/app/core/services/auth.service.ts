@@ -98,6 +98,12 @@ export class AuthService {
   /** May add, change and delete staffing resources: an editor. */
   readonly canEditStaffing = computed(() => this.hasAnyRole([Roles.Editor]));
 
+  /**
+   * May see the staffing data: an editor or a reader.  A user with neither role can sign in, but
+   * sees no data, and Quinn can't look anything up for them.
+   */
+  readonly canReadStaffing = computed(() => this.hasAnyRole([Roles.Editor, Roles.Reader]));
+
   hasAnyRole(roles: readonly string[]): boolean {
     return roles.some((role) => this._roles().includes(role));
   }

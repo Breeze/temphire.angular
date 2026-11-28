@@ -98,7 +98,8 @@ export interface AgentInfo {
   companyName: string;
 }
 
-export const EXAMPLE_QUESTIONS: readonly ExampleQuestion[] = [
+/** Questions about the staffing data: for editors and readers. */
+export const LOOKUP_QUESTIONS: readonly ExampleQuestion[] = [
   { label: 'Who knows SQL?', question: 'Who knows SQL?' },
   {
     label: 'How many people in each state?',
@@ -107,8 +108,33 @@ export const EXAMPLE_QUESTIONS: readonly ExampleQuestion[] = [
   { label: 'Average hourly rate per skill', question: "What's the average hourly rate per skill?" },
   { label: 'Who has the highest hourly rate?', question: 'Who has the highest hourly rate?' },
   { label: 'Who has been a project manager?', question: 'Who has worked as a project manager?' },
-  { label: 'Ask me about my name', question: 'Tell me about your name. Where does it come from?' },
 ];
+
+/** The changes Quinn can make: for editors only.  Quinn then asks whose, and the new value. */
+export const UPDATE_QUESTIONS: readonly ExampleQuestion[] = [
+  { label: 'Change an address', question: "I'd like to change a staffing resource's address." },
+  { label: 'Change a phone number', question: "I'd like to change a staffing resource's phone number." },
+];
+
+/** The one question Quinn can answer for anyone, without the staffing data. */
+export const NAME_QUESTION: ExampleQuestion = {
+  label: 'Ask me about my name',
+  question: 'Tell me about your name. Where does it come from?',
+};
+
+const EDITOR_QUESTIONS = [...LOOKUP_QUESTIONS, ...UPDATE_QUESTIONS, NAME_QUESTION];
+const READER_QUESTIONS = [...LOOKUP_QUESTIONS, NAME_QUESTION];
+const NO_ROLE_QUESTIONS = [NAME_QUESTION];
+
+/**
+ * The example questions offered under the introduction: only those that get an answer for the
+ * user's role, as the server decides (`McpAccessRules`).  An editor gets the lookups and the
+ * changes, a reader the lookups, and a user with no role, who sees no data, only the question
+ * about Quinn's name.
+ */
+export function exampleQuestions(canEditStaffing: boolean, canReadStaffing: boolean): readonly ExampleQuestion[] {
+  return canEditStaffing ? EDITOR_QUESTIONS : canReadStaffing ? READER_QUESTIONS : NO_ROLE_QUESTIONS;
+}
 
 /**
  * The conversation with Quinn.
@@ -208,6 +234,11 @@ export class QuinnService {
       this.usage.reload();
     }
   }
+
+  /** The example questions under the introduction: see `exampleQuestions`. */
+  readonly examples = computed(() =>
+    exampleQuestions(this.auth.canEditStaffing(), this.auth.canReadStaffing()),
+  );
 
   readonly companyName = computed(
     () => this.auth.tenantName() ?? (this.info.hasValue() ? this.info.value().companyName : null),
@@ -472,13 +503,25 @@ export class QuinnService {
   /**
    * Quinn's first message: who they are and what they can do.  For an editor, also that Quinn can
    * update an existing address or phone number (the server offers those tools to editors only).
+   * For a user with no role, that Quinn can't look anything up for them: the server refuses every
+   * tool call by such a user.
    */
   private introduction(): string {
     const name = this.auth.username() ?? '';
     const canEdit = this.auth.canEditStaffing();
+    const canRead = this.auth.canReadStaffing();
     const first = name.split('@')[0];
     const greeting = first ? `Hi ${first.charAt(0).toUpperCase()}${first.slice(1)}!` : 'Hi!';
     const company = this.companyName() ?? 'your company';
+
+    if (!canRead) {
+      return (
+        `${greeting} I'm **Quinn**, your TempHire assistant.\n\n` +
+        `Your account doesn't have access to **${company}**'s staffing data, so I can't look anything ` +
+        `up for you. An administrator can give you access.\n\n` +
+        `Meanwhile, I'm happy to talk about myself. Curious where my name comes from? *Ask me about my name.*`
+      );
+    }
 
     return (
       `${greeting} I'm **Quinn**, your TempHire assistant.\n\n` +

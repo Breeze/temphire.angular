@@ -215,8 +215,9 @@ keeping a hand-written property away from the generator.
 Once you are signed in, a round button in the bottom right corner opens a chat pane with **Quinn**,
 who answers questions about your company's staffing data: *Who knows SQL?*, *How many people do we
 have in each state?*, *Who has worked as a project manager?*  The first time the pane opens, Quinn
-introduces themselves and offers example questions to click (and tells an editor that it can also
-update addresses and phone numbers).  Answers are Markdown, rendered in the
+introduces themselves and offers example questions to click, only those the user's role gets an
+answer to: an editor is also told, and offered, that Quinn can change an address or phone number,
+and a user without a role is told that Quinn can't look anything up for them.  Answers are Markdown, rendered in the
 pane, so figures arrive as lists and tables.  The people Quinn mentions are links: a click closes
 the pane and opens that person in Resource Management, searched for by last name and selected.
 
