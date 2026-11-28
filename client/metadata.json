@@ -1285,12 +1285,9 @@
         },
         {
           "dataType": "DateTime",
-          "isNullable": false,
+          "isNullable": true,
           "nameOnServer": "To",
           "validators": [
-            {
-              "name": "required"
-            },
             {
               "name": "date"
             }

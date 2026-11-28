@@ -489,10 +489,12 @@ The validation rules are written once, on the server, in two places:
   the rules annotations cannot express: an address is a U.S. address, with a state and a ZIP code;
   a phone number is a U.S. number in one field, in any of the common formats (10 digits; dashes,
   dots or spaces between its parts; the area code in parentheses; a leading 1 or +1), rewritten as
-  `(206) 555-1234` when the user leaves the field; a rate is a valid amount and not negative; dates are valid dates; a date of birth is
-  neither in the future nor more than 123 years ago; and a staffing resource has at least one
-  address and one phone number, has a date of birth once it has a hire date, and is at least 18
-  years old when hired.  These use
+  `(206) 555-1234` when the user leaves the field; a rate is a valid amount, not negative, with at
+  most two decimal places; a date of birth is neither in the future nor more than 123 years ago; a
+  job (work experience) starts on or after the date of birth, isn't in the future, and ends after
+  it starts or not at all (the current job, To left empty); and a staffing resource has at least
+  one address and one phone number, has a date of birth once it has a hire date, and is at least 18
+  years old when hired.  That a date is a date is Breeze's own check, from the data types.  These use
   [IdeaBlade.Validation / `ideablade-validation`](https://github.com/Breeze/ideablade-validation),
   which reads the same metadata on both sides.
 

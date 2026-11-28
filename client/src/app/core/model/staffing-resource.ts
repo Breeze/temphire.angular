@@ -142,12 +142,11 @@ export class StaffingResource extends BaseEntity {
     rate.entityAspect.setDeleted();
   }
 
+  /** A job starting today, with no end date yet: `to` stays empty while it is the current job. */
   addWorkExperience(): WorkExperienceItem {
-    const today = new Date();
     return this.entityAspect.entityManager!.createEntity(WorkExperienceItem, {
       staffingResourceId: this.id,
-      from: today,
-      to: today,
+      from: startOfToday(),
     });
   }
 
@@ -198,4 +197,10 @@ export class StaffingResource extends BaseEntity {
       throw new Error(`${typeName} is not associated with this StaffingResource.`);
     }
   }
+}
+
+/** Today at midnight, local time: a date, as the date pickers set them, not this moment. */
+function startOfToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }

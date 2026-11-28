@@ -225,23 +225,151 @@ describe('the server validation rules on the client', () => {
       }
     });
 
-    it('wants valid dates', () => {
-      expect(messagesFor('WorkExperienceItem', { from: new Date(2020, 0, 1) }, 'from')).toEqual([]);
-      expect(messagesFor('WorkExperienceItem', { from: new Date(Number.NaN) }, 'from')).toEqual([
-        "'From' must be a valid date",
-      ]);
-      const { resource, service } = setUp();
-      resource.setProperty('hireDate', new Date(Number.NaN));
-      expect(
-        service
-          .validateModelSync(resource, 'StaffingResource', { predicate: (v) => v.name === 'date' })
-          .map((e) => e.errorMessage),
-      ).toEqual(["'Hire date' must be a valid date"]);
+    it('leaves invalid dates to Breeze, which has a date rule for every date property', () => {
+      const { manager, resource, service } = setUp();
+      // A start date after the dates of birth below; Breeze's default, 1 January 1900, is before them.
+      const item = manager.createEntity('WorkExperienceItem', {
+        id: crypto.randomUUID(),
+        staffingResourceId: resource.id,
+        from: new Date(2015, 0, 1),
+      });
+      const dateErrors = (entity: Entity, entityType: string, property: string, value: unknown) => {
+        entity.setProperty(property, value);
+        return service
+          .validateModelSync(entity, entityType)
+          .filter((e) => e.isFor(property) && e.errorMessage.includes('date'))
+          .map((e) => e.errorMessage);
+      };
+
+      for (const [entity, entityType, property, displayName] of [
+        [resource, 'StaffingResource', 'dateOfBirth', 'Date of birth'],
+        [resource, 'StaffingResource', 'hireDate', 'Hire date'],
+        [item, 'WorkExperienceItem', 'from', 'From'],
+        [item, 'WorkExperienceItem', 'to', 'To'],
+      ] as const) {
+        expect(dateErrors(entity, entityType, property, new Date(1990, 0, 1)), property).toEqual([]);
+        // One message for a bad date, Breeze's, not a second one from the rules file.
+        expect(dateErrors(entity, entityType, property, new Date(Number.NaN)), property).toEqual([
+          `'${displayName}' must be a date`,
+        ]);
+      }
     });
 
     it('wants a valid amount', () => {
       expect(messagesFor('Rate', { amount: 125.5 }, 'amount')).toEqual([]);
       expect(messagesFor('Rate', { amount: 'lots' }, 'amount')).toContain("'Rate' must be a valid amount");
+    });
+
+    it('wants an amount with at most two decimal places', () => {
+      // 0.29 and 1234567.89 are not exact as doubles: the rule allows for that.
+      for (const amount of [125, 125.5, 125.55, 0.29, 1234567.89]) {
+        expect(messagesFor('Rate', { amount }, 'amount'), String(amount)).toEqual([]);
+      }
+      for (const amount of [12.345, 0.001, 99.999]) {
+        expect(messagesFor('Rate', { amount }, 'amount'), String(amount)).toEqual([
+          "Rate can't have more than two decimal places",
+        ]);
+      }
+    });
+  });
+
+  describe('work experience', () => {
+    const today = new Date();
+    const daysAgo = (days: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
+    const yearsAgo = (years: number, days = 0) =>
+      new Date(today.getFullYear() - years, today.getMonth(), today.getDate() - days);
+
+    /** A resource with an address and a phone number, and a job of its, `from` to `to`. */
+    function withJob(from: Date | null, to: Date | null = null) {
+      const context = setUp();
+      context.addAddress();
+      context.addPhoneNumber();
+      const job = context.manager.createEntity('WorkExperienceItem', {
+        id: crypto.randomUUID(),
+        staffingResourceId: context.resource.id,
+        positionTitle: 'Analyst',
+        company: 'Bluewater',
+        location: 'Seattle',
+        description: 'Reports',
+        from,
+        to,
+      }) as Entity;
+      const jobErrors = () =>
+        context.service.validateModelSync(job, 'WorkExperienceItem').map((e) => [e.id, e.propertyNames]);
+      return { ...context, job, jobErrors };
+    }
+
+    it('wants a start date, but no end date while it is the current job', () => {
+      const { job, jobErrors } = withJob(daysAgo(30));
+      expect(jobErrors()).toEqual([]);
+
+      job.setProperty('from', null);
+      expect(job.entityAspect.getValidationErrors('from').map((e) => e.errorMessage)).toEqual([
+        "'From' is required",
+      ]);
+    });
+
+    it('wants a job to end after it starts', () => {
+      const { job, jobErrors } = withJob(daysAgo(30), daysAgo(31));
+      const endsBeforeStart = [['WORK_EXPERIENCE_ENDS_AFTER_START', ['from', 'to']]];
+      expect(jobErrors()).toEqual(endsBeforeStart);
+
+      job.setProperty('to', daysAgo(30)); // the same day
+      expect(jobErrors()).toEqual(endsBeforeStart);
+
+      job.setProperty('to', daysAgo(29));
+      expect(jobErrors()).toEqual([]);
+    });
+
+    it('keeps a job out of the future', () => {
+      const { job, jobErrors } = withJob(daysAgo(-1));
+      expect(jobErrors()).toEqual([['PLAUSIBLE_WORK_START', ['from']]]);
+
+      job.setProperty('from', daysAgo(10));
+      job.setProperty('to', daysAgo(-1));
+      expect(jobErrors()).toEqual([['WORK_END_NOT_IN_FUTURE', ['to']]]);
+
+      job.setProperty('to', daysAgo(0)); // ended today
+      expect(jobErrors()).toEqual([]);
+    });
+
+    it('without a date of birth, goes back no more than 123 years', () => {
+      const { job, jobErrors } = withJob(yearsAgo(123));
+      expect(jobErrors()).toEqual([]);
+
+      job.setProperty('from', yearsAgo(123, 1));
+      expect(jobErrors()).toEqual([['PLAUSIBLE_WORK_START', ['from']]]);
+    });
+
+    it('does not start before the date of birth, reported on both sides', () => {
+      const { resource, job, jobErrors, ruleIds } = withJob(new Date(2010, 0, 1), new Date(2012, 0, 1));
+      resource.setProperty('dateOfBirth', new Date(1990, 4, 15));
+      expect(jobErrors()).toEqual([]);
+      expect(ruleIds()).toEqual([]);
+
+      // The job moved before the date of birth: on its From, and on the date of birth.
+      job.setProperty('from', new Date(1990, 4, 14));
+      expect(jobErrors()).toEqual([['WORK_EXPERIENCE_STARTS_AFTER_BIRTH', ['from']]]);
+      expect(ruleIds()).toEqual(['BORN_BEFORE_WORK_EXPERIENCE']);
+
+      job.setProperty('from', new Date(1990, 4, 15)); // born that day: fine
+      expect(jobErrors()).toEqual([]);
+      expect(ruleIds()).toEqual([]);
+
+      // The date of birth moved after the job's start, the job unchanged.
+      resource.setProperty('dateOfBirth', new Date(1991, 0, 1));
+      expect(ruleIds()).toEqual(['BORN_BEFORE_WORK_EXPERIENCE']);
+      expect(jobErrors()).toEqual([['WORK_EXPERIENCE_STARTS_AFTER_BIRTH', ['from']]]);
+
+      // A new job with no start date yet is not before anything (in JavaScript, null < a date).
+      job.setProperty('from', null);
+      expect(ruleIds()).toEqual([]);
+
+      // A deleted job no longer counts.
+      job.setProperty('from', new Date(1990, 0, 1));
+      expect(ruleIds()).toEqual(['BORN_BEFORE_WORK_EXPERIENCE']);
+      job.entityAspect.setDeleted();
+      expect(ruleIds()).toEqual([]);
     });
   });
 
