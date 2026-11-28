@@ -224,12 +224,15 @@ after the Hindi *panch*, five, for its five ingredients, and TempHire began on I
 framework.  *Quinn* comes from the Latin *quinque*, five as well.
 
 An **editor** can also ask Quinn to change an existing address of a staffing resource (*Change Ann
-Lee's home address to 908 W Capital Way, Tacoma*), an experiment in letting Quinn change data.  If
-the person has several addresses, or the address service finds several matches, the pane shows them
-as radio buttons with OK and Cancel; before anything is saved, it shows the current and the new
-address with Confirm and Cancel.  Those questions come from the server's tools, and the user
-answers them, not Quinn: see
+Lee's home address to 908 W Capital Way, Tacoma*) or an existing phone number (*Change Ann Lee's
+mobile number to 253.555.0147*), an experiment in letting Quinn change data.  If the person has
+several addresses or phone numbers, or the address service finds several matches, the pane shows
+them as radio buttons with OK and Cancel; before anything is saved, it shows the current and the
+new value with Confirm and Cancel.  A new phone number is checked with the phone number rules and
+written as `(206) 555-1234`, as the phone card does.  Those questions come from the server's
+tools, and the user answers them, not Quinn: see
 [Changing an address through Quinn](https://github.com/Breeze/temphire.server#changing-an-address-through-quinn)
+and [Changing a phone number through Quinn](https://github.com/Breeze/temphire.server#changing-a-phone-number-through-quinn)
 in the server's README.
 
 On the client (`client/src/app/quinn/`):
@@ -491,7 +494,8 @@ The validation rules are written once, on the server, in two places:
   dots or spaces between its parts; the area code in parentheses; a leading 1 or +1) and with an
   area code and exchange the North American Numbering Plan can have (no 0 or 1 in front, no
   service codes like 911, no reserved codes; 555 is fine), rewritten as
-  `(206) 555-1234` when the user leaves the field; a rate is a valid amount, not negative, with at
+  `(206) 555-1234` when the user leaves the field (and stored that way by the server's save
+  whatever the client sends); a rate is a valid amount, not negative, with at
   most two decimal places; a date of birth is neither in the future nor more than 123 years ago; a
   job (work experience) starts on or after the date of birth, isn't in the future, and ends after
   it starts or not at all (the current job, To left empty); and a staffing resource has at least

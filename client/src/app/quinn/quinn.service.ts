@@ -26,7 +26,7 @@ export interface QuinnMessage {
    */
   readonly people?: readonly MentionedPerson[];
   /**
-   * A question a tool asks the user while Quinn answers, such as which address to change or
+   * A question a tool asks the user while Quinn answers, such as which address or phone number to change or
    * whether to save the change.  `content` is the question; the pane adds the choices and the
    * buttons.  Not sent to the server as part of the conversation: the answer goes to the tool.
    */

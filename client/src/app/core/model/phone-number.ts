@@ -41,6 +41,10 @@ export class PhoneNumber extends BaseEntity {
  *
  * It only rearranges digits; whether the value was a phone number to begin with is the
  * `PHONE_NUMBER_FORMAT` rule's to say, so check that first (the phone card does, on blur).
+ *
+ * The server has a C# twin, `PhoneNumberFormatter`, tested with the same cases: its save writes
+ * every phone number this way too, so a save that skips this formatting stores it all the same,
+ * and Quinn's phone number update shows and saves the number this way.  Change both together.
  */
 export function formatPhoneNumber(value: string | null | undefined): string | undefined {
   let digits = (value ?? '').replace(/\D/g, '');

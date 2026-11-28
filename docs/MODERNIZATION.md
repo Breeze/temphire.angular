@@ -413,8 +413,8 @@ that work:
 - **Sign in with Microsoft Entra ID**, with each company assigning roles in its own directory.
 - **Client ID Metadata Documents**, the newest MCP specification's preferred way for MCP clients
   to identify themselves, once OpenIddict supports them.
-- **More write tools for Quinn**, for editors, on the pattern of the address update: the user
-  confirms in the chat pane, and the change goes through the save interceptor.
+- **More write tools for Quinn**, for editors, on the pattern of the address and phone number
+  updates: the user confirms in the chat pane, and the change goes through the save interceptor.
 - **Administration**: managing users and roles, and the MCP clients users have authorized.
 - **Paging in the search**, now that a query returns at most 1000 rows: a larger company would see
   only the first thousand people, without being told there are more.
