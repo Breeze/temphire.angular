@@ -469,8 +469,13 @@ export class QuinnService {
     }
   }
 
+  /**
+   * Quinn's first message: who they are and what they can do.  For an editor, also that Quinn can
+   * update an existing address or phone number (the server offers those tools to editors only).
+   */
   private introduction(): string {
     const name = this.auth.username() ?? '';
+    const canEdit = this.auth.canEditStaffing();
     const first = name.split('@')[0];
     const greeting = first ? `Hi ${first.charAt(0).toUpperCase()}${first.slice(1)}!` : 'Hi!';
     const company = this.companyName() ?? 'your company';
@@ -478,7 +483,12 @@ export class QuinnService {
     return (
       `${greeting} I'm **Quinn**, your TempHire assistant.\n\n` +
       `I can look things up in **${company}**'s staffing data for you: who has which skills, ` +
-      `where people are based, their rates and their work history. Try one of these, or ask me anything.\n\n` +
+      `where people are based, their rates and their work history. ` +
+      (canEdit
+        ? `As an editor, you can also have me update someone's address or phone number: tell me whose, ` +
+          `and the new one, and I'll ask you to confirm before anything is saved. `
+        : '') +
+      `Try one of these, or ask me anything.\n\n` +
       `Curious where my name comes from? *Ask me about my name.*`
     );
   }

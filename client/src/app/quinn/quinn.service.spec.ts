@@ -31,7 +31,11 @@ describe('QuinnService', () => {
       .filter((m) => m.role === 'assistant')
       .at(-1)!;
 
+  /** Whether the signed-in user is an editor: Anna is, unless a test says otherwise. */
+  const canEdit = signal(true);
+
   beforeEach(() => {
+    canEdit.set(true);
     TestBed.configureTestingModule({
       providers: [
         QuinnService,
@@ -43,12 +47,43 @@ describe('QuinnService', () => {
         ]),
         {
           provide: AuthService,
-          useValue: { username: signal('anna@harbor.test'), tenantName: signal('Harbor Staffing') },
+          useValue: {
+            username: signal('anna@harbor.test'),
+            tenantName: signal('Harbor Staffing'),
+            canEditStaffing: canEdit,
+          },
         },
       ],
     });
     quinn = TestBed.inject(QuinnService);
     http = TestBed.inject(HttpTestingController);
+  });
+
+  it('tells an editor, and only an editor, that it can update addresses and phone numbers', () => {
+    quinn.open();
+    const intro = quinn.messages()[0];
+    expect(intro.intro).toBe(true);
+    expect(intro.content).toMatch(/^Hi Anna!.*Harbor Staffing/s);
+    expect(intro.content).toContain("update someone's address or phone number");
+
+    TestBed.resetTestingModule();
+    canEdit.set(false);
+    TestBed.configureTestingModule({
+      providers: [
+        QuinnService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { username: signal('rob@harbor.test'), tenantName: signal('Harbor Staffing'), canEditStaffing: canEdit },
+        },
+      ],
+    });
+    const forReader = TestBed.inject(QuinnService);
+    forReader.open();
+    expect(forReader.messages()[0].content).toMatch(/^Hi Rob!.*work history\. Try one of these/s);
+    expect(forReader.messages()[0].content).not.toContain('address');
   });
 
   it('closes the pane whenever the route changes', async () => {
