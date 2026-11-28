@@ -296,6 +296,13 @@ Everything below is a conscious departure from the original.
   form nor Optimus UI.  Validation rules belong on the
   server - a data annotation on the entity, or a rule in `Validation/validation.metadata.json` -
   not in the form.
+- **A calendar date is a `DateOnly` on the server** (date of birth, hire date, a job's From and
+  To): a `date` column, `DateOnly` in the Breeze metadata, `"2005-08-04"` on the wire, and on the
+  client a `Date` at local midnight on that day (Breeze's `DataType.DateOnly`), which is what the
+  date picker sets.  A `DateTime` reaches the client as UTC (`"...T00:00:00.0000000"` with no time
+  zone), so a date stored at midnight shows as the day before west of Greenwich; these dates did
+  until they became `DateOnly` (see the server README, "Dates").  Keep `DateTime` for points in
+  time, such as `Created` and `Modified`.
 - **Adding a validation rule** means a rule in `Validation/validation.metadata.json`: a built-in
   validator where one fits (`range`, `pattern`, `date`, ...), an `expression` otherwise, and a
   validator registered on both tiers for what neither can state.  It then runs in both clients and

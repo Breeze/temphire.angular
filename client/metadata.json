@@ -899,7 +899,7 @@
           ]
         },
         {
-          "dataType": "DateTime",
+          "dataType": "DateOnly",
           "isNullable": true,
           "nameOnServer": "DateOfBirth",
           "validators": [
@@ -924,7 +924,7 @@
           ]
         },
         {
-          "dataType": "DateTime",
+          "dataType": "DateOnly",
           "isNullable": true,
           "nameOnServer": "HireDate",
           "validators": [
@@ -1189,7 +1189,7 @@
           ]
         },
         {
-          "dataType": "DateTime",
+          "dataType": "DateOnly",
           "isNullable": false,
           "nameOnServer": "From",
           "validators": [
@@ -1284,7 +1284,7 @@
           ]
         },
         {
-          "dataType": "DateTime",
+          "dataType": "DateOnly",
           "isNullable": true,
           "nameOnServer": "To",
           "validators": [
