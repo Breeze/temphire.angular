@@ -1,8 +1,8 @@
 import { HttpClient, HttpErrorResponse, HttpEventType, httpResource } from '@angular/common/http';
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { filter, lastValueFrom, tap } from 'rxjs';
+import { filter, interval, lastValueFrom, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../core/services/auth.service';
@@ -162,8 +162,11 @@ export class QuinnService {
       )
       .subscribe(() => this.close());
 
-    const clock = setInterval(() => this.tick(), 30_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(clock));
+    // The budget countdown: a tick every half minute while the pane exists, which also notices a
+    // budget starting over.  Stops with the service, like the subscription above.
+    interval(30_000)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.tick());
   }
 
   private nextId = 1;
