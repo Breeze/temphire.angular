@@ -102,16 +102,28 @@ export class ResourceAddressComponent {
     this.staffingResource().deleteAddress(this.address());
   }
 
+  /** Numbers the requests for suggestions, so that only the latest one's answer is shown. */
+  private latestSuggest = 0;
+
   /**
    * Asks for addresses that start with `text`.  The autocomplete calls it once the user has typed
    * three characters and paused for 300 ms; the server asks Photon (see `AddressSuggestionService`).
+   *
+   * The answers can arrive out of order: on a slow connection the answer for "1600 C" can come
+   * after the one for "1600 Cap".  An answer to a request that a newer one has replaced, or that
+   * arrives after a suggestion was picked, is dropped.
    */
   async suggest(text: string): Promise<void> {
     if (this.readOnly()) {
       return;
     }
 
+    const request = ++this.latestSuggest;
     const found = await this.addressSuggestions.suggest(text);
+    if (request !== this.latestSuggest) {
+      return;
+    }
+
     this.attribution.set(found.attribution);
     this.suggestions.set(found.suggestions);
   }
@@ -132,6 +144,9 @@ export class ResourceAddressComponent {
    * was there before.  The address rules then show what is missing.  Address 2 (a unit, say) stays.
    */
   fill(suggestion: AddressSuggestion): void {
+    // An answer still on its way is for text the user has moved past.
+    this.latestSuggest++;
+
     const address = this.address();
     address.address1 = suggestion.address1;
     address.city = suggestion.city ?? '';
