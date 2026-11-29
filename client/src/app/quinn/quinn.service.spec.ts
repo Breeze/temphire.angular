@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../core/services/auth.service';
@@ -354,5 +355,39 @@ describe('QuinnService', () => {
       chat.flush(stream({ type: 'text', content: 'You are welcome.' }, { type: 'done' }));
       await next;
     });
+  });
+});
+
+/** The budget countdown: a tick every half minute, for as long as the service lives. */
+describe('QuinnService clock', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('ticks every 30 seconds until the service is destroyed', () => {
+    const tick = vi.spyOn(QuinnService.prototype as unknown as { tick(): void }, 'tick');
+    TestBed.configureTestingModule({
+      providers: [
+        QuinnService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: AuthService, useValue: {} },
+      ],
+    });
+    TestBed.inject(QuinnService);
+
+    vi.advanceTimersByTime(29_999);
+    expect(tick).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(tick).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(tick).toHaveBeenCalledTimes(3);
+
+    TestBed.resetTestingModule();
+    vi.advanceTimersByTime(60_000);
+    expect(tick).toHaveBeenCalledTimes(3);
   });
 });
