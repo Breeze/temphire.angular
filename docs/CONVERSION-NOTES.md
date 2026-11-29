@@ -210,7 +210,8 @@ Everything below is a conscious departure from the original.
 - *Session.* OAuth 2.1 replaces the DevForce server session: the server is its own authorization
   server (OpenIddict), and the app signs in with the Authorization Code flow and PKCE.  The access
   token (30 minutes) and refresh token live in `sessionStorage`; `auth.interceptor.ts` attaches the
-  access token and `AuthService` renews it.  An access token cannot be revoked before it expires.
+  access token and `AuthService` renews it.  The protocol itself is oidc-client-ts's `UserManager`;
+  the first port wrote it by hand (`pkce.ts`, the token requests).  An access token cannot be revoked before it expires.
   See [Users and sign-in](https://github.com/Breeze/temphire.server#users-and-sign-in) in the server's README.
 - *Metadata requires authentication*, matching `[RequiresAuthentication]` on the DevForce
   `EntityBase`. This is why `AuthService.completeSignIn` calls `EntityManagerProvider.prepare()`

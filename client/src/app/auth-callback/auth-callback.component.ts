@@ -27,7 +27,7 @@ export class AuthCallbackComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const returnUrl = await this.auth.completeSignIn(new URLSearchParams(window.location.search));
+      const returnUrl = await this.auth.completeSignIn(window.location.href);
       // Replace the callback in the history, so Back never goes to a used code.
       await this.router.navigateByUrl(returnUrl, { replaceUrl: true });
     } catch (error) {
