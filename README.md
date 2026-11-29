@@ -470,8 +470,6 @@ The client is meant to show current Angular, not just to run on it:
   and the name editor.  The entity editors keep `[(ngModel)]` bound straight to the Breeze
   entities, as Breeze recommends: a Signal Form would hold a second copy of every value, kept in
   step with the entity by hand.  Either way, validation comes from Breeze; see below.
-- **`@defer`** for the Rates, Work Experience and Skills tabs, each loaded as its own chunk when its
-  tab is first opened.
 - **Injection functions** such as `registerToolbarGroup`, which adds a toolbar group and removes
   it through `DestroyRef`, in place of lifecycle hooks.
 - **The `@angular/build` builder** (esbuild, a Vite dev server, Vitest for `ng test`); there is no
@@ -577,8 +575,8 @@ The forms add no rules of their own; they show the verdict:
   deleted, so the rule is the user's to satisfy.
 - **Tabs with errors are marked.**  Each detail tab shows a red count of the errors it has to show,
   so a problem on a tab the user is not looking at does not have to be hunted for.  The counts come
-  from the same validation of the unit of work, not from the fields - the deferred tabs have none
-  until they are opened - and follow the error visibility (`injectErrorVisibility()` in
+  from the same validation of the unit of work, not from the fields, so they don't depend on which
+  tab is open, and follow the error visibility (`injectErrorVisibility()` in
   `ResourceDetailComponent`): a new resource's tabs are marked once the user breaks a rule or tries
   to save.  `resource-tabs.ts` places each error on a tab by the type of its entity, and the
   resource's own rules by their id; its test fails for an entity type or a rule nobody has placed.
