@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideValidation } from 'ideablade-validation/angular';
 import { breezeModelType } from 'ideablade-validation/breeze';
 import { DataService, EntityManager, MetadataStore } from 'breeze-client';
+import { vi } from 'vitest';
 
 import metadata from '../../../../metadata.json';
 import { Address, StaffingResource } from '../../core/model';
@@ -116,6 +117,48 @@ describe('ResourceAddressComponent', () => {
 
     expect(card.suggestions().map((s) => s.label)).toEqual(['1600 Capitol Way, Olympia, WA']);
     expect(card.attribution()).toBe('© OpenStreetMap contributors');
+  });
+
+  describe('answers that arrive late', () => {
+    /** Holds every request's answer back until the test sends it, by the text asked about. */
+    function holdAnswers() {
+      const pending = new Map<string, (label: string) => void>();
+      vi.spyOn(TestBed.inject(AddressSuggestionService), 'suggest').mockImplementation(
+        (text) =>
+          new Promise((resolve) =>
+            pending.set(text, (label) =>
+              resolve({ attribution: '© OpenStreetMap contributors', suggestions: [{ address1: label, label }] }),
+            ),
+          ),
+      );
+      return (text: string, label: string) => pending.get(text)!(label);
+    }
+
+    it('shows the answer for the latest text, even when an earlier one arrives after it', async () => {
+      const { card } = setUp();
+      const answer = holdAnswers();
+
+      const earlier = card.suggest('1600 C');
+      const latest = card.suggest('1600 Cap');
+      answer('1600 Cap', '1600 Capitol Way');
+      await latest;
+      answer('1600 C', '1600 Cherry St');
+      await earlier;
+
+      expect(card.suggestions().map((s) => s.label)).toEqual(['1600 Capitol Way']);
+    });
+
+    it('drops an answer that arrives after a suggestion was picked', async () => {
+      const { card } = setUp();
+      const answer = holdAnswers();
+
+      const asked = card.suggest('1600 Cap');
+      card.fill({ address1: '1600 Capitol Way', city: 'Olympia', stateId: washington.id, label: '1600 Capitol Way, Olympia, WA' });
+      answer('1600 Cap', '1600 Capitol Way');
+      await asked;
+
+      expect(card.suggestions()).toEqual([]);
+    });
   });
 
   /**
