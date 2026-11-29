@@ -4,8 +4,8 @@ import type { ValidationError } from 'ideablade-validation';
  * The detail screen's tabs, and which of them shows each validation error.
  *
  * The tabs mark the ones with errors to show, so a problem on a tab the user is not looking at
- * does not have to be hunted for.  The marks come from the entities, not from the fields: three of
- * the four tabs are deferred, so a tab that has not been opened yet has no fields to ask.  Which
+ * does not have to be hunted for.  The marks come from the entities, not from the fields, so they
+ * don't depend on which tab's fields are on screen.  Which
  * tab an error belongs to follows from the type of the entity it is about, and for the resource's
  * own rules from the rule.  `resource-tabs.spec.ts` checks that every entity type and every rule
  * of the resource is placed, so a new one cannot quietly end up with no mark anywhere.
