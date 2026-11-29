@@ -13,16 +13,12 @@ import { AuthService } from './auth.service';
  * connection.  With Breeze, the transport is ordinary `HttpClient`, so the token is attached here -
  * which also covers the plain REST calls (`/api/account/me`, Quinn) as well as Breeze traffic.
  *
- * Requests to the authorization server itself (`/connect/token`) go out without a token: they are
- * how the app gets one.
+ * The requests to the authorization server itself - redeeming a code, renewing a token - don't go
+ * through here: oidc-client-ts makes them with `fetch` (see `AuthService`).
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-
-  if (auth.isAuthorizationServerRequest(req.url)) {
-    return next(req);
-  }
 
   return from(auth.accessToken()).pipe(
     switchMap((token) => {

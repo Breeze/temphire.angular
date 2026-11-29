@@ -301,12 +301,16 @@ The server's README explains the rest:
 
 The server is its own OAuth 2.1 authorization server, and the app signs in with the Authorization
 Code flow and PKCE (see [Users and sign-in](https://github.com/Breeze/temphire.server#users-and-sign-in)
-in the server's README).  On the client:
+in the server's README).  The OAuth protocol on the client - the PKCE challenge, the `state` check,
+redeeming the code, renewing and signing out - is [oidc-client-ts](https://github.com/authts/oidc-client-ts),
+as in the React client, which finds the server's endpoints in its discovery document.
+(Angular-specific libraries such as angular-auth-oidc-client count a user as signed in only with an
+ID token, and the server issues none to this client: plain OAuth, no `openid` scope.)  On the client:
 
 - **Signing in.**  `AuthService.signIn` sends the browser to the server's `connect/authorize`,
   which shows the sign-in page if needed and returns a code to the app's `/auth/callback`
-  (`auth-callback/`).  The app redeems it at `connect/token` with the PKCE verifier, which never
-  left the browser tab.
+  (`auth-callback/`).  `completeSignIn` has oidc-client-ts redeem it at `connect/token` with the
+  PKCE verifier, which never left the browser tab.
 - **Staying signed in.**  `AuthService.accessToken()` renews the access token shortly before it
   expires with the refresh token, and `auth.interceptor.ts` attaches it to the server's requests.
   The tokens are kept in session storage, so each tab signs in on its own, but the server's cookie

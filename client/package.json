@@ -28,6 +28,7 @@
     "breeze-client": "^3.0.1",
     "ideablade-validation": "^0.1.1",
     "marked": "^18.3.0",
+    "oidc-client-ts": "^3.5.0",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1"
   },
