@@ -155,6 +155,36 @@ body {
   color: var(--p-inputtext-placeholder-color);
 }
 
+/*
+ * An invalid field keeps its red border while hovered or focused.  Optimus UI's hover and focus
+ * rules are more specific than its `.p-invalid` rule, so its border would turn grey or blue - except
+ * on a field the user has edited, which its `.ng-invalid.ng-dirty` rules keep red in some states.
+ * Setting the theme's colours on the field makes all those rules agree.  The theme's focus ring has
+ * no width, so focus would no longer show: a thin red ring takes the place of the blue border.
+ */
+.p-inputtext.p-invalid:not(.signal-form-untouched) {
+  --p-inputtext-hover-border-color: var(--p-inputtext-invalid-border-color);
+  --p-inputtext-focus-border-color: var(--p-inputtext-invalid-border-color);
+  --p-inputtext-focus-ring-shadow: 0 0 0 1px var(--p-inputtext-invalid-border-color);
+}
+
+/* Its input is a `.p-inputtext`, but once edited it takes the autocomplete's own focus colour. */
+.p-autocomplete.p-invalid {
+  --p-autocomplete-focus-border-color: var(--p-autocomplete-invalid-border-color);
+}
+
+.p-textarea.p-invalid {
+  --p-textarea-hover-border-color: var(--p-textarea-invalid-border-color);
+  --p-textarea-focus-border-color: var(--p-textarea-invalid-border-color);
+  --p-textarea-focus-ring-shadow: 0 0 0 1px var(--p-textarea-invalid-border-color);
+}
+
+.p-select.p-invalid {
+  --p-select-hover-border-color: var(--p-select-invalid-border-color);
+  --p-select-focus-border-color: var(--p-select-invalid-border-color);
+  --p-select-focus-ring-shadow: 0 0 0 1px var(--p-select-invalid-border-color);
+}
+
 .temphire-field-error {
   color: var(--p-red-500, #e24c4c);
   font-size: 0.8rem;
