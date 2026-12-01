@@ -243,6 +243,9 @@ On the client (`client/src/app/quinn/`):
 - **The pane only shows the conversation.**  It sends the conversation so far to
   `POST /api/agent/chat` and appends the answer; the server keeps no chat state.  Quinn exists only
   while someone is signed in, so signing out discards the conversation.
+- **Today is the user's date.**  Each question also sends the browser's time zone (`timeZone`, such
+  as `America/Los_Angeles`), and the server works out the date there for Quinn.  See
+  [Dates](https://github.com/Breeze/temphire.server#dates) in the server's README.
 - **Answers stream.**  The server answers with newline-delimited JSON; the client reads the pieces
   from `HttpClient`'s download progress events, so the request still goes through the usual
   interceptors.  While tools run, nothing streams and the pane shows its typing indicator.
