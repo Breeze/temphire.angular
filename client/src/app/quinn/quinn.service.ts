@@ -371,11 +371,15 @@ export class QuinnService {
         .filter((m) => !m.intro && !m.question && m.role !== 'error')
         .map(({ role, content, saved }) => (saved ? { role, content, saved } : { role, content }));
 
+      // The server works out the user's date today from it, for Quinn.  Read for each question, as
+      // the user may have travelled.
+      const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+
       await lastValueFrom(
         this.http
           .post(
             `${environment.agentApiRoot}/chat`,
-            { messages: conversation },
+            { messages: conversation, timeZone },
             { observe: 'events', reportDownloadProgress: true, responseType: 'text' },
           )
           .pipe(

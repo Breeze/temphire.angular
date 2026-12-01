@@ -179,6 +179,25 @@ describe('QuinnService', () => {
     expect(lastAnswer().people).toEqual([{ name: 'Mia I Gallagher', id: 'm1' }]);
   });
 
+  // Quinn takes the date in the user's time zone as today.  It is read for each question, as the
+  // user may have travelled since the last one.
+  it('sends the time zone the user is in with each question', async () => {
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions');
+    try {
+      for (const timeZone of ['America/Los_Angeles', 'Pacific/Auckland']) {
+        zone.mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+
+        const answered = quinn.ask('Who started this month?');
+        const chat = http.expectOne(`${environment.agentApiRoot}/chat`);
+        expect(chat.request.body.timeZone).toBe(timeZone);
+        chat.flush(stream({ type: 'text', content: 'Nobody.' }, { type: 'done' }));
+        await answered;
+      }
+    } finally {
+      zone.mockRestore();
+    }
+  });
+
   describe('questions from a tool', () => {
     const choices = [
       { value: 'home', label: 'Home Address: 1 Main St, Seattle, WA 98101' },
