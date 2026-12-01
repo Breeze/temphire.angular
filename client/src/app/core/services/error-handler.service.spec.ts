@@ -4,6 +4,7 @@ import { ProblemTypes } from 'breeze-client';
 import { vi } from 'vitest';
 
 import { AppErrorHandler, CONCURRENCY_CONFLICT } from './error-handler.service';
+import { SERVER_UNREACHABLE } from './server-unreachable';
 
 describe('AppErrorHandler', () => {
   let handler: AppErrorHandler;
@@ -24,6 +25,14 @@ describe('AppErrorHandler', () => {
 
     expect(messages.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'error', detail: 'Something broke' }),
+    );
+  });
+
+  it("says that the server can't be reached, not the browser's technical message", () => {
+    handler.handleError(new TypeError('Failed to fetch'));
+
+    expect(messages.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', ...SERVER_UNREACHABLE }),
     );
   });
 

@@ -5,6 +5,7 @@ import { MessageModule } from '@openng/optimus-ui/message';
 import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
 
 import { AuthService } from '../core/services/auth.service';
+import { SERVER_UNREACHABLE, isServerUnreachable } from '../core/services/server-unreachable';
 
 /**
  * Where the server's sign-in page sends the browser back to, with a code (`/auth/callback`).
@@ -31,7 +32,13 @@ export class AuthCallbackComponent implements OnInit {
       // Replace the callback in the history, so Back never goes to a used code.
       await this.router.navigateByUrl(returnUrl, { replaceUrl: true });
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'The sign-in failed.');
+      this.error.set(
+        isServerUnreachable(error)
+          ? SERVER_UNREACHABLE.detail
+          : error instanceof Error
+            ? error.message
+            : 'The sign-in failed.',
+      );
     }
   }
 
