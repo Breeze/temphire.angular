@@ -136,14 +136,24 @@ export class AuthService {
    * the browser straight back without showing the page.
    */
   signIn(returnUrl = '/home'): Promise<void> {
-    this.signingIn ??= this.userManager
-      .signinRedirect({ state: { returnUrl } satisfies SignInState })
-      .catch((error: unknown) => {
-        // The browser didn't leave (the server is unreachable, say): let the next call try again.
-        this.signingIn = null;
-        throw error;
-      });
+    this.signingIn ??= this.startSignIn(returnUrl).catch((error: unknown) => {
+      // The browser didn't leave (the server is unreachable, say): let the next call try again.
+      this.signingIn = null;
+      throw error;
+    });
     return this.signingIn;
+  }
+
+  /**
+   * Gets the server's discovery document before `signinRedirect`, which needs it, so that an
+   * unreachable server is found out here.  When `signinRedirect` fails, oidc-client-ts calls
+   * `window.stop()`, which cancels everything the page is still loading, such as a page's
+   * lazy-loaded code.  That then fails as well, and can hide the real problem.  Not an extra
+   * request: the library keeps the document.
+   */
+  private async startSignIn(returnUrl: string): Promise<void> {
+    await this.userManager.metadataService.getMetadata();
+    await this.userManager.signinRedirect({ state: { returnUrl } satisfies SignInState });
   }
 
   /**
