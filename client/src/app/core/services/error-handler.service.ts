@@ -3,6 +3,8 @@ import { ErrorHandler, Injectable, inject } from '@angular/core';
 import { MessageService } from '@openng/optimus-ui/api';
 import { isConcurrencyError } from 'breeze-client';
 
+import { SERVER_UNREACHABLE, isServerUnreachable } from './server-unreachable';
+
 /** Shape of the payload Breeze's `GlobalExceptionFilter` sends for an `EntityErrorsException`. */
 interface BreezeEntityErrors {
   EntityErrors?: { ErrorMessage?: string; PropertyName?: string; EntityTypeName?: string }[];
@@ -25,7 +27,8 @@ interface BreezeEntityErrors {
  * an unexpected error.
  *
  * A third case is a save that ran into someone else's: a concurrency conflict (see
- * `CONCURRENCY_CONFLICT`).
+ * `CONCURRENCY_CONFLICT`).  A fourth is a server that can't be reached (`SERVER_UNREACHABLE`), for
+ * which the browser's own message is only technical.
  */
 @Injectable({ providedIn: 'root' })
 export class AppErrorHandler implements ErrorHandler {
@@ -71,6 +74,10 @@ export class AppErrorHandler implements ErrorHandler {
 
     if (isConcurrencyError(unwrapped)) {
       return CONCURRENCY_CONFLICT;
+    }
+
+    if (isServerUnreachable(unwrapped)) {
+      return SERVER_UNREACHABLE;
     }
 
     if (unwrapped instanceof HttpErrorResponse) {

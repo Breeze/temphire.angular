@@ -1,0 +1,16 @@
+<div class="unreachable">
+  <section class="unreachable__card" aria-labelledby="unreachable-title">
+    <i class="pi pi-cloud unreachable__icon" aria-hidden="true"></i>
+    <h1 id="unreachable-title" class="unreachable__title">{{ message.summary }}</h1>
+    <p class="unreachable__text" role="alert">{{ message.detail }}</p>
+    <button pButton type="button" [disabled]="trying()" (click)="tryAgain()">
+      {{ trying() ? 'Trying...' : 'Try again' }}
+    </button>
+    <!-- Always there, so that screen readers announce the text when it appears. -->
+    <p class="unreachable__status" role="status">
+      @if (stillUnreachable()) {
+        Still no answer from the server.
+      }
+    </p>
+  </section>
+</div>

@@ -7,6 +7,7 @@ import { environment } from '../../../environments/environment';
 import { EntityManagerProvider } from './entity-manager-provider';
 import { Roles } from './roles';
 import { EventAggregator } from './event-aggregator';
+import { isServerUnreachable } from './server-unreachable';
 
 /** `GET api/account/me`: who the access token belongs to. */
 interface UserInfo {
@@ -157,6 +158,10 @@ export class AuthService {
     try {
       session = await this.userManager.signinRedirectCallback(url);
     } catch (error) {
+      if (isServerUnreachable(error)) {
+        throw error;
+      }
+
       // An error from the server (its `error_description`), or a callback this tab didn't start.
       const description = (error as { error_description?: string }).error_description;
       throw new Error(description ?? 'The sign-in could not be completed. Please sign in again.', {
@@ -178,7 +183,9 @@ export class AuthService {
 
   /**
    * The access token for a request, renewed first if it is about to expire.  Null when signed out,
-   * or when the refresh token is no longer accepted (the user then has to sign in again).
+   * or when the refresh token is no longer accepted (the user then has to sign in again).  Rejects
+   * when it can't be renewed because the server can't be reached: the refresh token may still be
+   * good, so it is kept for the next request.
    */
   async accessToken(): Promise<string | null> {
     const session = this._session() ?? (await this.loadSession());
@@ -198,7 +205,11 @@ export class AuthService {
         this._session.set(renewed);
         return renewed?.access_token ?? null;
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (isServerUnreachable(error)) {
+          throw error;
+        }
+
         this.clearSession();
         return null;
       })
@@ -219,6 +230,9 @@ export class AuthService {
   /**
    * Makes sure the app is ready for a signed-in user: after `completeSignIn`, and after a browser
    * refresh, when the tokens are still in session storage but the in-memory EntityManagers are gone.
+   *
+   * False when the user has to sign in.  Rejects when the server can't be reached: that says
+   * nothing about the tokens, so they stay in session storage, for the next call to restore.
    */
   async restoreSession(): Promise<boolean> {
     if (!(this._session() ?? (await this.loadSession()))) {
@@ -236,7 +250,13 @@ export class AuthService {
       this._roles.set(me.roles ?? []);
       await this.emProvider.prepare();
       return true;
-    } catch {
+    } catch (error) {
+      if (isServerUnreachable(error)) {
+        // Not signed in until it is restored, or the shell would show its toolbar and Quinn.
+        this.resetSession();
+        throw error;
+      }
+
       this.clearSession();
       return false;
     }
@@ -245,11 +265,16 @@ export class AuthService {
   /** Forgets the tokens and everything loaded with them, without leaving the page. */
   clearSession(): void {
     void this.userManager.removeUser();
+    this.resetSession();
+    this.events.loggedOut();
+  }
+
+  /** Forgets the session in memory.  Tokens in session storage stay. */
+  private resetSession(): void {
     this._session.set(null);
     this._username.set(null);
     this._tenantName.set(null);
     this._roles.set([]);
-    this.events.loggedOut();
     this.emProvider.reset();
   }
 

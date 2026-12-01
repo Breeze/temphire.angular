@@ -2,6 +2,7 @@ import { CanDeactivateFn, Routes } from '@angular/router';
 
 import { authGuard, roleGuard } from './core/services/auth.guard';
 import { Roles } from './core/services/roles';
+import { ServerUnreachableComponent } from './server-unreachable/server-unreachable.component';
 
 /** Who may open Resource Management: editors and readers.  Only editors may change anything there. */
 const RESOURCE_MGT_ROLES = [Roles.Editor, Roles.Reader];
@@ -34,6 +35,12 @@ export const routes: Routes = [
     path: 'auth/callback',
     loadComponent: () =>
       import('./auth-callback/auth-callback.component').then((m) => m.AuthCallbackComponent),
+  },
+  {
+    // Shown by the guards, in place of the page the user asked for, when they can't reach the server.
+    path: 'server-unreachable',
+    // Not lazy-loaded: the server that is down may be the one the app's files come from.
+    component: ServerUnreachableComponent,
   },
   {
     path: 'home',

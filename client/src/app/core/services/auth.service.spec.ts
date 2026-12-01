@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { UserManager } from 'oidc-client-ts';
+import { User, UserManager } from 'oidc-client-ts';
 import { vi } from 'vitest';
 
+import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 
 /**
@@ -39,5 +40,71 @@ describe('AuthService.signIn', () => {
     await auth.signIn();
 
     expect(redirect).toHaveBeenCalledTimes(2);
+  });
+});
+
+/**
+ * A server that can't be reached says nothing about the user's tokens, so they are kept, and the
+ * user is still signed in once it is back.  Only an answer from the server can end the session.
+ */
+describe('AuthService, when the server cannot be reached', () => {
+  const session = (expires_in: number) =>
+    ({ access_token: 'old-token', refresh_token: 'refresh-token', expires_in }) as User;
+
+  let auth: AuthService;
+  let http: HttpTestingController;
+  let removeUser: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    removeUser = vi.spyOn(UserManager.prototype, 'removeUser').mockResolvedValue();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    auth = TestBed.inject(AuthService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Restores a stored session, as after a browser refresh, up to the request for who the user is. */
+  async function restore() {
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(session(1800));
+    const restored = auth.restoreSession();
+    const me = await vi.waitFor(() => http.expectOne(`${environment.accountApiRoot}/me`));
+    return { restored, me };
+  }
+
+  it('keeps the tokens when a session cannot be restored, but does not count as signed in', async () => {
+    const { restored, me } = await restore();
+    me.error(new ProgressEvent('error'));
+
+    await expect(restored).rejects.toMatchObject({ status: 0 });
+    expect(removeUser).not.toHaveBeenCalled();
+    expect(auth.isLoggedIn()).toBe(false);
+  });
+
+  it('ends a session the server refuses', async () => {
+    const { restored, me } = await restore();
+    me.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(await restored).toBe(false);
+    expect(removeUser).toHaveBeenCalled();
+  });
+
+  it('keeps the tokens when they cannot be renewed, and renews them at the next request', async () => {
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(session(10));
+    vi.spyOn(UserManager.prototype, 'signinSilent')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ access_token: 'new-token' } as User);
+
+    await expect(auth.accessToken()).rejects.toThrow('Failed to fetch');
+    expect(removeUser).not.toHaveBeenCalled();
+    expect(await auth.accessToken()).toBe('new-token');
+  });
+
+  it('ends a session whose refresh token the server refuses', async () => {
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(session(10));
+    vi.spyOn(UserManager.prototype, 'signinSilent').mockRejectedValue(new Error('invalid_grant'));
+
+    expect(await auth.accessToken()).toBeNull();
+    expect(removeUser).toHaveBeenCalled();
   });
 });

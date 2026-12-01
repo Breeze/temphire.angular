@@ -318,6 +318,12 @@ ID token, and the server issues none to this client: plain OAuth, no `openid` sc
   expires with the refresh token, and `auth.interceptor.ts` attaches it to the server's requests.
   The tokens are kept in session storage, so each tab signs in on its own, but the server's cookie
   makes that a quick round trip without the sign-in page.
+- **When the server can't be reached**, the guards show a page that says so, with a Try again
+  button (`server-unreachable/`), in place of the page the user asked for.  The address stays the
+  same, so reloading the browser tries again too.  The tokens are kept: only an answer from the
+  server ends a session, so an outage doesn't sign anyone out.  `isServerUnreachable` recognizes
+  such a failure in the forms that `HttpClient`, Breeze and oidc-client-ts report it, and the
+  global error handler uses it too, for requests that fail while the app is open.
 - **Signing out** forgets the tokens and goes through `connect/logout`, which returns to the app,
   and so to the sign-in page.
 - **Roles.**  `AuthService` gets the user's roles from `api/account/me` after signing in or
@@ -410,6 +416,7 @@ temphire.angular/
         │   │                      #   Repository, UnitOfWorkManager<T>, toolbar, dialogs, auth
         │   └── dialogs/
         ├── auth-callback/         # where the sign-in page returns to (code → tokens)
+        ├── server-unreachable/    # shown in place of a page when the server can't be reached
         ├── home/                  # ← ViewModels/HomeViewModel.cs
         ├── resource-mgt/          # ← ViewModels/StaffingResource/
         │   └── sections/          # the four detail tabs

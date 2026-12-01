@@ -1,0 +1,47 @@
+/* The same background as the page that completes the sign-in (auth-callback). */
+.unreachable {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: linear-gradient(150deg, #2c72b3 0%, var(--temphire-accent) 45%, var(--temphire-accent-deep) 100%);
+}
+
+.unreachable__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 28rem;
+  max-width: 100%;
+  padding: 2.25rem 2rem 1.25rem;
+  text-align: center;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+
+.unreachable__icon {
+  font-size: 3rem;
+  color: var(--temphire-accent-light);
+}
+
+.unreachable__title {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 1.4rem;
+  color: var(--temphire-ink);
+}
+
+.unreachable__text {
+  margin: 0 0 1.5rem;
+  line-height: 1.5;
+  color: var(--temphire-muted);
+}
+
+/* Keeps its height while empty, so the card doesn't move when the text appears. */
+.unreachable__status {
+  min-height: 1.5rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--temphire-muted);
+}
