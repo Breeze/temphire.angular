@@ -661,14 +661,19 @@ are in [its README](https://github.com/Breeze/temphire.server#configuration).
 ## Known gaps
 
 - **No end-to-end tests.** The original had no tests at all; the conversion has unit tests on both
-  tiers, over 100 in the client (`ng test`, Vitest) and over 60 on the server (`dotnet test` in
+  tiers, about 180 in the client (`ng test`, Vitest) and about 300 on the server (`dotnet test` in
   `server/`).  The client's cover:
+  - the shell and its toolbar, and signing out;
   - the services: the sign-in guard and token handling, the dialogs, the global
     error handler, the save handler and the staffing resource repository;
+  - a server that can't be reached: the page that says so, and staying signed in;
+  - the data: loading the metadata, the units of work and their manager, and dates in different
+    time zones;
   - validation: the server's rules as the client runs them, the field bindings and display names;
-  - Resource Management: the search box, the grid's selection, the summary, the address list, the
-    tabs' error marks and the "Not saved" message;
-  - Quinn's links to people, and the usage page.
+  - Resource Management: the search box, the grid's selection, the summary, the address list,
+    address suggestions, formatting phone numbers, the tabs' error marks and the "Not saved"
+    message;
+  - Quinn's conversation, a tool's questions and links to people, and the usage page.
 
   The server's are listed in [its README](https://github.com/Breeze/temphire.server#tests).  The
   screens themselves were checked by hand in a browser.
