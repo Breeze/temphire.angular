@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { User, UserManager } from 'oidc-client-ts';
+import { MetadataService, User, UserManager } from 'oidc-client-ts';
 import { vi } from 'vitest';
 
 import { environment } from '../../../environments/environment';
@@ -16,6 +16,10 @@ describe('AuthService.signIn', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     return TestBed.inject(AuthService);
   }
+
+  beforeEach(() => {
+    vi.spyOn(MetadataService.prototype, 'getMetadata').mockResolvedValue({});
+  });
 
   afterEach(() => vi.restoreAllMocks());
 
@@ -62,7 +66,10 @@ describe('AuthService, when the server cannot be reached', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   /** Restores a stored session, as after a browser refresh, up to the request for who the user is. */
   async function restore() {
@@ -79,6 +86,20 @@ describe('AuthService, when the server cannot be reached', () => {
     await expect(restored).rejects.toMatchObject({ status: 0 });
     expect(removeUser).not.toHaveBeenCalled();
     expect(auth.isLoggedIn()).toBe(false);
+  });
+
+  // When `signinRedirect` fails, oidc-client-ts calls `window.stop()`, which cancels whatever the
+  // page is still loading: its lazy-loaded code, for one.  The real library, to see that it doesn't.
+  it('does not stop the page from loading when a sign-in cannot start', async () => {
+    const stop = vi.spyOn(window, 'stop').mockImplementation(() => undefined);
+    const fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetch);
+
+    await expect(auth.signIn('/home')).rejects.toThrow('Failed to fetch');
+    await expect(auth.signIn('/home')).rejects.toThrow('Failed to fetch');
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(stop).not.toHaveBeenCalled();
   });
 
   it('ends a session the server refuses', async () => {
