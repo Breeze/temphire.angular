@@ -495,7 +495,7 @@ The client is meant to show current Angular, not just to run on it:
 
 ### Validation comes from the server
 
-> Validation uses IdeaBlade Validation 0.1.1: [`ideablade-validation`](https://www.npmjs.com/package/ideablade-validation)
+> Validation uses IdeaBlade Validation 0.2.0: [`ideablade-validation`](https://www.npmjs.com/package/ideablade-validation)
 > on npm and [`IdeaBlade.Validation`](https://www.nuget.org/packages/IdeaBlade.Validation) on NuGet.
 > As with any 0.x version, its API may still change between minor versions.
 
