@@ -58,8 +58,8 @@ export class ResourceDetailComponent {
 
   /**
    * How many errors each tab has to show, so a tab with a problem is marked before the user opens
-   * it.  They come from the continuous validation of the route's unit of work, which the Save
-   * button and the address and phone lists use too, not from the fields, so they don't depend on
+   * it.  They come from the continuous validation of the route's unit of work, which the address
+   * and phone lists use too, not from the fields, so they don't depend on
    * which tab's fields are on screen.  Only the errors the screen shows count (`ErrorVisibility`), so
    * a new resource's tabs are not marked until the user breaks a rule or tries to save.
    */

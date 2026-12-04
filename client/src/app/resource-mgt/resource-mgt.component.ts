@@ -131,8 +131,7 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
   readonly canCancel = computed(() => this.hasResource() && !this.isReadOnly());
 
   // `hasChanges` and `changes` are signals on the unit of work (see `UnitOfWork`), so these
-  // re-evaluate whenever an entity in the active unit of work changes - an edit, a save, a delete -
-  // and `canSave` whenever its validation has a new result.
+  // re-evaluate whenever an entity in the active unit of work changes - an edit, a save, a delete.
   readonly canSave = computed(() => {
     const resource = this.staffingResource();
     const unitOfWork = this.unitOfWork();
