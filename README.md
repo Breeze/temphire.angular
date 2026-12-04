@@ -179,8 +179,8 @@ dotnet run -- --environment Production
 ```
 
 The `--` hands `--environment` to the server: `dotnet run` has an `--environment` option of its own,
-which only sets an environment variable, so without it the launch profile's `Development` stays and
-`/` goes to Swagger UI.  `build:server` builds with the `server` configuration in `angular.json`,
+which only sets an environment variable, so without it the launch profile's `Development` stays:
+the sign-in page lists the sample users, errors carry stack traces and Swagger UI runs.  `build:server` builds with the `server` configuration in `angular.json`,
 which puts `index.html` straight into `wwwroot` rather than in the `browser/` folder Angular uses
 by default.
 
