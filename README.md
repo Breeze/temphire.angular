@@ -117,6 +117,8 @@ The look - cards with layered shadows on a soft gradient, in one blue - comes fr
   Angular 22 CLI itself accepts 22.22.3+, 24.15+ or 26+.
 - SQL Server **LocalDB**, or any SQL Server instance, and for Quinn, Ollama or an Anthropic API key:
   see the server's [prerequisites](https://github.com/Breeze/temphire.server#prerequisites).
+  Ollama needs an NVIDIA GPU with at least 4 GB of video memory for the default model; without a
+  GPU it runs on the processor, which is slow.
 
 ## Running it
 
