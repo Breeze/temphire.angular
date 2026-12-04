@@ -119,6 +119,8 @@ The look - cards with layered shadows on a soft gradient, in one blue - comes fr
   see the server's [prerequisites](https://github.com/Breeze/temphire.server#prerequisites).
   Ollama needs a GPU with at least 4 GB of video memory for the default model: an NVIDIA card, some
   AMD cards, or Apple Silicon on a Mac.  Without one it runs on the processor, which is slow.
+  Even with a GPU it answers nowhere near as fast as Claude, though the more powerful the GPU, the
+  faster it is.
 
 ## Running it
 
