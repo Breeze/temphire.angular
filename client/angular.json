@@ -47,6 +47,12 @@
               ],
               "outputHashing": "all"
             },
+            "server": {
+              "outputPath": {
+                "base": "../server/TempHire.Server/wwwroot",
+                "browser": ""
+              }
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
