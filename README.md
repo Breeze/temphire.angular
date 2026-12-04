@@ -180,9 +180,14 @@ dotnet run -- --environment Production
 
 The `--` hands `--environment` to the server: `dotnet run` has an `--environment` option of its own,
 which only sets an environment variable, so without it the launch profile's `Development` stays:
-the sign-in page lists the sample users, errors carry stack traces and Swagger UI runs.  `build:server` builds with the `server` configuration in `angular.json`,
-which puts `index.html` straight into `wwwroot` rather than in the `browser/` folder Angular uses
-by default.
+the sign-in page lists the sample users, errors carry stack traces and Swagger UI runs.
+`build:server` builds with the `server` configuration in `angular.json`, which puts `index.html`
+straight into `wwwroot` rather than in the `browser/` folder Angular uses by default.
+
+Outside Development the server needs two certificates for its OAuth tokens, set through environment
+variables, and serves sign-in over HTTPS only: open `https://localhost:5001`.  The server's
+[Running in Production](https://github.com/Breeze/temphire.server#running-in-production) shows how
+to make the certificates and point the server at them.
 
 `Program.cs` already serves static files and falls back to `index.html`, so the whole app is then
 available from the server's own origin and no CORS is involved.
