@@ -1,6 +1,6 @@
 # TempHire, Angular client, in Docker: the app at https://localhost:8443, and SQL Server.
-# Secrets and certificates come from docker/New-TempHireSecrets.ps1 (.env and docker/certs/,
-# neither committed).  See docker/README.md.
+# Passwords and certificates live outside the repository, in ~/.temphire/docker (or the folder in
+# TEMPHIRE_DOCKER_SECRETS): docker/New-TempHireSecrets.ps1 creates them.  See docker/README.md.
 name: temphire-angular
 
 services:
@@ -10,7 +10,9 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?Run docker/New-TempHireSecrets.ps1 first}
+    env_file:
+      # MSSQL_SA_PASSWORD.
+      - ${TEMPHIRE_DOCKER_SECRETS:-~/.temphire/docker}/sql.env
     volumes:
       - sqldata:/var/opt/mssql
     healthcheck:
@@ -28,37 +30,33 @@ services:
         condition: service_healthy
     ports:
       - "8443:8443"
+    env_file:
+      # The secrets: the connection strings (with the sa password), the certificates' passwords,
+      # and Quinn's Claude settings if you add them.
+      - ${TEMPHIRE_DOCKER_SECRETS:-~/.temphire/docker}/app.env
     environment:
       # HTTPS: the ASP.NET Core development certificate, which Windows already trusts.
       ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/https.pfx
-      ASPNETCORE_Kestrel__Certificates__Default__Password: ${HTTPS_CERT_PASSWORD:?Run docker/New-TempHireSecrets.ps1 first}
       # ...which the container has to trust as well: Quinn calls the server's own /mcp at
       # https://localhost:8443.  .NET reads trusted roots from every folder in SSL_CERT_DIR, so this
       # adds the certificate to the system's CAs (still needed, for Claude's API).  With a
       # certificate from a public CA, drop this line.
       SSL_CERT_DIR: /etc/ssl/certs:/certs/trusted
 
-      # The databases, in the sql container.  The server creates and seeds them on first start.
-      ConnectionStrings__TempHire: Server=sql;Database=TempHire;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
-      ConnectionStrings__TempHireIdentity: Server=sql;Database=TempHireIdentity;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
-
       # OAuth: the public origin names the issuer and token audiences, and the client app's
       # redirect URIs; OpenIddict's keys come from certificate files (Auth/OAuthCertificates.cs).
       OAuth__Origins__0: https://localhost:8443
+      # Both entries: they replace appsettings.json's two dev-server origins, index by index.
       AllowedClientOrigins__0: https://localhost:8443
       AllowedClientOrigins__1: https://localhost:8443
       OAuth__SigningCertificate__Path: /certs/signing.pfx
-      OAuth__SigningCertificate__Password: ${OAUTH_CERT_PASSWORD:?Run docker/New-TempHireSecrets.ps1 first}
       OAuth__EncryptionCertificate__Path: /certs/encryption.pfx
-      OAuth__EncryptionCertificate__Password: ${OAUTH_CERT_PASSWORD}
 
-      # Quinn: Ollama on this machine by default; set QUINN_PROVIDER=Claude and CLAUDE_API_KEY in .env
-      # for Claude.
-      Agent__Provider: ${QUINN_PROVIDER:-Ollama}
+      # Quinn: Ollama on this machine (the server's default provider), or Claude through app.env.
+      # Not Agent__Provider here: environment would override app.env.
       Agent__Ollama__Endpoint: http://host.docker.internal:11434
-      Agent__Claude__ApiKey: ${CLAUDE_API_KEY:-}
     volumes:
-      - ./docker/certs:/certs:ro
+      - ${TEMPHIRE_DOCKER_SECRETS:-~/.temphire/docker}/certs:/certs:ro
       - dataprotection:/home/app/.aspnet/DataProtection-Keys
 
 volumes:

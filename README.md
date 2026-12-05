@@ -200,7 +200,7 @@ available from the server's own origin and no CORS is involved.
 SQL Server, in the Production environment over HTTPS:
 
 ```powershell
-.\docker\New-TempHireSecrets.ps1    # .env and the certificates; not committed
+.\docker\New-TempHireSecrets.ps1    # passwords and certificates, in ~/.temphire/docker
 docker compose up --build -d        # then https://localhost:8443
 ```
 

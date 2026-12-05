@@ -11,3 +11,5 @@ server/TempHire.Server/wwwroot
 docs
 .env
 docker/certs
+*.env
+*.pfx

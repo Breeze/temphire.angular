@@ -15,6 +15,9 @@ npm-debug.log*
 appsettings.Local.json
 *.local.json
 
-# Docker: secrets and certificates (docker/New-TempHireSecrets.ps1)
+# Docker: the secrets live outside the repository (docker/New-TempHireSecrets.ps1 writes them to
+# ~/.temphire/docker).  Ignored here too, in case an env file or certificate ends up in the tree.
 .env
+*.env
+*.pfx
 docker/certs/
