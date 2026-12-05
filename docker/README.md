@@ -13,6 +13,10 @@ It runs the server the way it would run anywhere real: in the **Production** env
 It is still a local setup: SQL Server's Developer edition, the ASP.NET Core development certificate
 for HTTPS, and secrets in files in your user profile, outside the repository.
 
+[temphire.react](https://github.com/Breeze/temphire.react/blob/main/docker/README.md) has the same
+setup on `https://localhost:8444`, with its own containers and volumes, so both can run at once.  The two share their secrets: create them once, from either
+repository.
+
 ## Prerequisites
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/), running Linux containers.
@@ -41,7 +45,8 @@ databases.  `docker compose logs -f app` shows it.
 
 `New-TempHireSecrets.ps1` writes what the repository doesn't hold to `~/.temphire/docker`
 (`%USERPROFILE%\.temphire\docker`), outside the repository, so nothing secret sits in the working
-tree where a commit, a stash or a copy of the folder could pick it up:
+tree where a commit, a stash or a copy of the folder could pick it up.  temphire.react has the same
+script and uses the same folder.
 
 | File | What |
 |---|---|
@@ -56,9 +61,10 @@ For another folder, set `TEMPHIRE_DOCKER_SECRETS` to it, for both the script (or
 `docker compose`.
 
 The script keeps what exists; `-Force` recreates the certificates.  A new signing key invalidates
-every token, so everyone signs in again.  To start over with new passwords, delete `sql.env` and
-`app.env` and run `docker compose down -v` too: SQL Server keeps the `sa` password it first started
-with in the `sqldata` volume, and removing that volume deletes the databases as well.
+every token, so everyone signs in again, in both versions.  To start over with new passwords,
+delete `sql.env` and `app.env` and run `docker compose down -v` too, in temphire.react as well if
+you run it there: each SQL Server keeps the `sa` password it first started with in its `sqldata`
+volume, and removing that volume deletes its databases as well.
 
 **Why the container trusts the development certificate.**  Quinn calls the server's own `/mcp`
 endpoint at `https://localhost:8443` from inside the container, where Windows' certificate trust

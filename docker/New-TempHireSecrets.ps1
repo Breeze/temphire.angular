@@ -3,13 +3,16 @@
     Creates what compose.yaml needs and the repository doesn't hold - passwords and certificates -
     in a folder outside the repository: ~/.temphire/docker by default.
 
+    temphire.angular and temphire.react have the same script and read the same folder, so the
+    secrets are created once, by either one, and both compose files use them.
+
 .DESCRIPTION
     - sql.env: the SQL Server sa password, for the sql container.
     - app.env: the app container's secrets - its connection strings (with that password) and the
       certificate passwords - and where to add Quinn's Claude settings.
     - certs/https.pfx: the ASP.NET Core development certificate (CN=localhost), which Windows
       trusts once `dotnet dev-certs https --trust` has run, so the browser accepts
-      https://localhost:8443.  certs/trusted/localhost.crt is its public part, for the container.
+      https://localhost:8443 (Angular) and :8444 (React).  certs/trusted/localhost.crt is its public part, for the container.
     - certs/signing.pfx and encryption.pfx: self-signed keys for OpenIddict's tokens.
 
     The .env files are kept if they exist; delete them to start over (and `docker compose down -v`:
@@ -103,7 +106,7 @@ if ($Force -or -not (Test-Path $https)) {
 }
 
 # The same certificate's public part, for the container to trust: Quinn calls the server's own
-# /mcp at https://localhost:8443 from inside the container, where Windows' trust doesn't reach.
+# /mcp at https://localhost:8443 (or 8444) from inside the container, where Windows' trust doesn't reach.
 $trusted = Join-Path $certs 'trusted'
 New-Item -ItemType Directory -Force $trusted | Out-Null
 $publicCert = Join-Path $trusted 'localhost.crt'
