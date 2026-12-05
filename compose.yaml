@@ -1,0 +1,64 @@
+# TempHire, Angular client, in Docker: the app at https://localhost:8443, and SQL Server.
+# Passwords and certificates live outside the repository, in ~/.temphire/docker (or the folder in
+# TEMPHIRE_DOCKER_SECRETS): docker/New-TempHireSecrets.ps1 creates them.  See docker/README.md.
+name: temphire-angular
+
+services:
+  sql:
+    # SQL Server 2022, Developer edition: free, for development and testing, not production.
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+    env_file:
+      # MSSQL_SA_PASSWORD.
+      - ${TEMPHIRE_DOCKER_SECRETS:-~/.temphire/docker}/sql.env
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+  app:
+    build: .
+    image: temphire-angular
+    depends_on:
+      sql:
+        condition: service_healthy
+    ports:
+      - "8443:8443"
+    env_file:
+      # The secrets: the connection strings (with the sa password), the certificates' passwords,
+      # and Quinn's Claude settings if you add them.
+      - ${TEMPHIRE_DOCKER_SECRETS:-~/.temphire/docker}/app.env
+    environment:
+      # HTTPS: the ASP.NET Core development certificate, which Windows already trusts.
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/https.pfx
+      # ...which the container has to trust as well: Quinn calls the server's own /mcp at
+      # https://localhost:8443.  .NET reads trusted roots from every folder in SSL_CERT_DIR, so this
+      # adds the certificate to the system's CAs (still needed, for Claude's API).  With a
+      # certificate from a public CA, drop this line.
+      SSL_CERT_DIR: /etc/ssl/certs:/certs/trusted
+
+      # OAuth: the public origin names the issuer and token audiences, and the client app's
+      # redirect URIs; OpenIddict's keys come from certificate files (Auth/OAuthCertificates.cs).
+      OAuth__Origins__0: https://localhost:8443
+      # Both entries: they replace appsettings.json's two dev-server origins, index by index.
+      AllowedClientOrigins__0: https://localhost:8443
+      AllowedClientOrigins__1: https://localhost:8443
+      OAuth__SigningCertificate__Path: /certs/signing.pfx
+      OAuth__EncryptionCertificate__Path: /certs/encryption.pfx
+
+      # Quinn: Ollama on this machine (the server's default provider), or Claude through app.env.
+      # Not Agent__Provider here: environment would override app.env.
+      Agent__Ollama__Endpoint: http://host.docker.internal:11434
+    volumes:
+      - ${TEMPHIRE_DOCKER_SECRETS:-~/.temphire/docker}/certs:/certs:ro
+      - dataprotection:/home/app/.aspnet/DataProtection-Keys
+
+volumes:
+  sqldata:
+  dataprotection:
