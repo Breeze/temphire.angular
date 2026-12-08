@@ -178,9 +178,11 @@
         aria-label="Your question"
         #questionBox
         [value]="questionForm.question().value()"
-        (input)="questionForm.question().value.set(questionBox.value)"
+        (input)="questionTyped()"
         [disabled]="questionForm.question().disabled()"
         (keydown.enter)="sendOnEnter($event)"
+        (keydown.arrowup)="recallQuestion($event)"
+        (keydown.arrowdown)="recallQuestion($event)"
       ></textarea>
       <button pButton type="submit" aria-label="Send" [disabled]="!canSend()">
         <i class="pi pi-send"></i>
