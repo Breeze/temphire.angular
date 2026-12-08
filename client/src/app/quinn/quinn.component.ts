@@ -5,6 +5,7 @@ import { ButtonDirective } from '@openng/optimus-ui/button';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
 
 import { LinkPeoplePipe } from './link-people.pipe';
+import { PromptHistory } from './prompt-history';
 import { MarkdownPipe } from './markdown.pipe';
 import { QuinnLogoComponent } from './quinn-logo.component';
 import { QuinnService } from './quinn.service';
@@ -46,6 +47,9 @@ export class QuinnComponent {
   private readonly messageList = viewChild.required<ElementRef<HTMLElement>>('messageList');
   private readonly questionBox = viewChild.required<ElementRef<HTMLTextAreaElement>>('questionBox');
 
+  /** The questions asked so far, brought back with Up and Down (`recallQuestion`). */
+  private readonly history = new PromptHistory();
+
   /**
    * The question box: a Signal Form, disabled while Quinn is answering, and while a used-up quota
    * stops Quinn from answering at all.
@@ -67,6 +71,7 @@ export class QuinnComponent {
         action: async (field) => {
           const question = field.question().value();
           field.question().value.set('');
+          this.history.reset();
           // Also clear the element itself: when Enter follows the last keystroke before the view
           // has re-rendered, the `[value]` binding never saw the text, so '' would not count as a
           // change and the question would stay in the box.
@@ -149,6 +154,48 @@ export class QuinnComponent {
     } else {
       window.open(url.href, '_blank', 'noopener');
     }
+  }
+
+  /**
+   * Up and Down in the question box bring back earlier questions, as in a shell, so one can be
+   * sent again or changed first.  Only from the first line (Up) or the last line (Down), so the
+   * arrows still move between the lines of a longer question.  Up leaves the cursor at the start
+   * and Down at the end, so pressing the same key again carries on through the history.
+   */
+  protected recallQuestion(keydown: Event): void {
+    const event = keydown as KeyboardEvent;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) {
+      return;
+    }
+    const box = event.target as HTMLTextAreaElement;
+    const up = event.key === 'ArrowUp';
+    const onEdgeLine = up
+      ? !box.value.slice(0, box.selectionStart).includes('\n')
+      : !box.value.slice(box.selectionEnd).includes('\n');
+    if (!onEdgeLine) {
+      return;
+    }
+
+    const questions = this.quinn
+      .messages()
+      .filter((m) => m.role === 'user')
+      .map((m) => m.content);
+    const text = up ? this.history.older(questions, box.value) : this.history.newer(questions);
+    if (text === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+    box.value = text;
+    this.questionForm.question().value.set(text);
+    const caret = up ? 0 : text.length;
+    box.setSelectionRange(caret, caret);
+  }
+
+  /** Typing ends a walk through the history: the text typed becomes the new starting point. */
+  protected questionTyped(): void {
+    this.questionForm.question().value.set(this.questionBox().nativeElement.value);
+    this.history.reset();
   }
 
   /** Enter sends; Shift+Enter starts a new line. */
