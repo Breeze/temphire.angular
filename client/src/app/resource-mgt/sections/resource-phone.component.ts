@@ -81,7 +81,7 @@ export class ResourcePhoneComponent {
 
     const phoneNumber = this.phoneNumber();
     const errors = this.validation.validateModelSync(phoneNumber, 'PhoneNumber', {
-      predicate: (_validator, property) => property?.propertyName === 'number',
+      ruleFilter: ({ property }) => property?.propertyName === 'number',
     });
     const formatted = errors.length ? undefined : formatPhoneNumber(phoneNumber.number);
     if (formatted && formatted !== phoneNumber.number) {
