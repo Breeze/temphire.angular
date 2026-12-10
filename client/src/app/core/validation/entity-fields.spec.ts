@@ -36,12 +36,13 @@ import { FieldErrorsDirective } from './field-errors.directive';
     <div ngForm [validationModel]="address()">
       <input pInputText name="city" [(ngModel)]="address().city" #city="fieldErrors" [invalid]="city.invalid()" />
       <input pInputText name="stateId" [(ngModel)]="address().stateId" />
+      <input pInputText name="zipcode" [(ngModel)]="address().zipcode" />
       <input type="radio" name="primary-address" [ngModel]="true" />
     </div>
   `,
 })
 class Host {
-  readonly address = signal<Entity & { city: string; stateId: string }>(undefined!);
+  readonly address = signal<Entity & { city: string; stateId: string; zipcode: string }>(undefined!);
 }
 
 describe('entity fields', () => {
@@ -75,7 +76,7 @@ describe('entity fields', () => {
       id: crypto.randomUUID(),
       city: '',
       stateId: '00000000-0000-0000-0000-000000000000',
-    }) as Entity & { city: string; stateId: string };
+    }) as Entity & { city: string; stateId: string; zipcode: string };
 
     const fixture = TestBed.createComponent(Host);
     fixture.componentInstance.address.set(address);
@@ -115,6 +116,19 @@ describe('entity fields', () => {
     expect(field('city').messages).toEqual([]);
     expect(field('city').element.getAttribute('title')).toBeNull();
     expect(field('city').element.classList).not.toContain('p-invalid');
+  });
+
+  it('shows several errors on a field one per line', async () => {
+    const { fixture, field } = await render();
+    const zipcode = field('zipcode').element as HTMLInputElement;
+
+    zipcode.value = '98105-56233';
+    zipcode.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const { messages } = field('zipcode');
+    expect(messages.length).toBe(2);
+    expect(field('zipcode').element.getAttribute('title')).toBe(messages.join('\n'));
   });
 
   it("hides a new entity's first errors until the user leaves the field, or tries to save", async () => {
