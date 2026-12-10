@@ -214,7 +214,8 @@ Claude, the volumes, and what to change for a real deployment.
 
 The TypeScript entity classes in `client/src/app/core/model/` are written by the entity generator
 that ships with `breeze-client` 3 (`breeze-gen-entities`), from the same Breeze metadata the server
-publishes. The flow has three steps, and `npm run model` in `client/` runs the first two:
+publishes. The flow has three steps, and `npm run model` in `client/` runs the first two (and then
+writes `client/display-names.metadata.json` for the validation editor, see Editing the rules):
 
 ```
 EF Core model ──► client/metadata.json ──► client/src/app/core/model/*.ts ──► registerModelClasses
@@ -236,7 +237,7 @@ EF Core model ──► client/metadata.json ──► client/src/app/core/model
    against the class.
 
 **After changing an entity on the server**, run `npm run model` in `client/` and commit the
-metadata and class changes together. `client/src/app/core/model/README.md` covers the markers for
+metadata, class and display-name changes together. `client/src/app/core/model/README.md` covers the markers for
 keeping a hand-written property away from the generator.
 
 ---
@@ -449,6 +450,7 @@ temphire.angular/
 ├── temphire.ivproj                # IdeaBlade Validation Editor project (see Editing the rules)
 └── client/
     ├── metadata.json              # Breeze metadata exported from the server (npm run model:metadata)
+    ├── display-names.metadata.json # display names for the validation editor (npm run model:display-names)
     └── src/app/
         ├── core/
         │   ├── model/             # generated entity classes + hand-written methods (npm run model)
@@ -696,6 +698,11 @@ that writes the metadata through forms and checks it with the library as you typ
 forms and the code completion in expressions offer: the entities from `client/metadata.json`
 (regenerated with `npm run model`), the list projection in `core/projections/`, and the name
 editor's `ResourceName`.  A new file in `core/projections/` is picked up as soon as it's written.
+`client/display-names.metadata.json` gives the editor the properties' display names, so the rules
+it shows and prints (Print Rules, Export Rules as PDF) name fields as the app does.  The app doesn't
+read it: its display names are set in code, in `core/model-display-names.ts`, and `npm run model`
+writes the file from that code after regenerating the entity classes.  After changing a display
+name there, run `npm run model:display-names`; `-- --check` reports whether the file is out of date.
 
 ---
 

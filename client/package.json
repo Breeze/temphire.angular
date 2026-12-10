@@ -8,9 +8,10 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "build:server": "ng build --configuration production,server",
-    "model": "npm run model:metadata && npm run model:generate",
+    "model": "npm run model:metadata && npm run model:generate && npm run model:display-names",
     "model:metadata": "dotnet run --project ../server/TempHire.Server -- --export-metadata ../../client/metadata.json",
-    "model:generate": "breeze-gen-entities --metadata metadata.json --out src/app/core/model --base BaseEntity --base-module ./base-entity"
+    "model:generate": "breeze-gen-entities --metadata metadata.json --out src/app/core/model --base BaseEntity --base-module ./base-entity",
+    "model:display-names": "node tools/export-display-names.mjs"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
