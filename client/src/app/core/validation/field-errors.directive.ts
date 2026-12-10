@@ -42,12 +42,13 @@ export class FieldErrorsDirective {
   /** Whether the field has errors to show. */
   readonly invalid = computed(() => this.errors().length > 0);
 
+  /** The messages, one per line: the browser's tooltip for `title` keeps the line breaks. */
   readonly message = computed(
     () =>
       this.errors()
         .map((error) => error?.errorMessage)
         .filter(Boolean)
-        .join(' ') || null,
+        .join('\n') || null,
   );
 
   constructor() {
