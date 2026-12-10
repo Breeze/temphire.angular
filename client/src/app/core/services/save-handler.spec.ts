@@ -29,7 +29,7 @@ describe('SaveHandler', () => {
         Order: {
           properties: {
             name: { displayName: 'Name', required: true },
-            ...(options.slowRule ? { code: { validators: [{ name: 'notTaken', async: true }] } } : {}),
+            ...(options.slowRule ? { code: { rules: [{ validator: 'notTaken', async: true }] } } : {}),
           },
         },
       },

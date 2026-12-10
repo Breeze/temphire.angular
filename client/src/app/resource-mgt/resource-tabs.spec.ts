@@ -48,7 +48,7 @@ describe('resource tabs', () => {
   });
 
   it("places every one of the resource's own rules", () => {
-    const ids = validationMetadata.StaffingResource.validators.map((validator) => validator.id);
+    const ids = validationMetadata.StaffingResource.rules.map((rule) => rule.id);
     const unplaced = ids.filter((id) => !(id in RESOURCE_RULES_ON_TABS) && !RESOURCE_RULES_IN_SUMMARY.includes(id));
     expect(unplaced).toEqual([]);
   });
