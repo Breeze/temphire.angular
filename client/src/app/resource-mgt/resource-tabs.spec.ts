@@ -48,7 +48,11 @@ describe('resource tabs', () => {
   });
 
   it("places every one of the resource's own rules", () => {
-    const ids = validationMetadata.StaffingResource.rules.map((rule) => rule.id);
+    // A rule or a group of rules (`{ group, rules }`), whose rules count too.
+    type Rule = { id?: string; rules?: Rule[] };
+    const idsOf = (rules: Rule[]): string[] => rules.flatMap((rule) => (rule.rules ? idsOf(rule.rules) : rule.id ? [rule.id] : []));
+    const ids = idsOf(validationMetadata.StaffingResource.rules);
+    expect(ids).toContain('ADDRESS_REQUIRED');
     const unplaced = ids.filter((id) => !(id in RESOURCE_RULES_ON_TABS) && !RESOURCE_RULES_IN_SUMMARY.includes(id));
     expect(unplaced).toEqual([]);
   });

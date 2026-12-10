@@ -1,9 +1,9 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ValidationService } from 'ideablade-validation';
-import { injectErrorVisibility } from 'ideablade-validation/angular';
 import { ButtonDirective } from '@openng/optimus-ui/button';
 import { MessageModule } from '@openng/optimus-ui/message';
+import { ValidationService } from 'ideablade-validation';
+import { injectErrorVisibility } from 'ideablade-validation/angular';
 
 import { PhoneNumberType, StaffingResource } from '../../core/model';
 import { AppDialogService } from '../../core/services/dialog.service';
@@ -17,7 +17,8 @@ import { ResourcePhoneComponent } from './resource-phone.component';
  *
  * The same shape as the address list: the resource's phone numbers, one card each
  * (`ResourcePhoneComponent`, the port of `StaffingResourcePhoneItemViewModel`), with an Add button
- * above them and the resource's "at least one phone number" rule when it is broken.
+ * above them and the broken rules of the `phoneNumbers` group: "at least one phone number" and
+ * "one phone number per type".
  */
 @Component({
   selector: 'app-resource-phone-list',
@@ -45,15 +46,19 @@ export class ResourcePhoneListComponent {
   });
 
   /**
-   * The resource's "at least one phone number" rule, when it is broken; see the address list.
+   * The resource's broken rules of the validation metadata's `phoneNumbers` group: "at least one
+   * phone number" and "one phone number per type".  They are rules about the whole resource, so no field
+   * shows them; they show above the cards.  They come from the continuous validation of the route's
+   * unit of work, which the tab marks use too (`ResourceDetailComponent`): the route's validation
+   * service shares it.
    */
   readonly ruleErrors = computed(() => {
     const resource = this.staffingResource();
     const errors = (this.validationResult()?.validationErrors ?? []).filter(
-      (error) => error.model === resource && error.id === 'PHONE_NUMBER_REQUIRED',
+      (error) => error.model === resource && error.group === 'phoneNumbers',
     );
-    // On a new resource, the rule is broken from the start: it shows once the user breaks it again
-    // (deletes the last one) or tries to save.  See `ErrorVisibility`.
+    // On a new resource, "at least one" is broken from the start: it shows once the user breaks it
+    // again (deletes the last one) or tries to save.  See `ErrorVisibility`.
     // `shown` follows the visibility (a save attempt, say); without one, it returns them all.
     return this.visibility.shown(resource, errors);
   });

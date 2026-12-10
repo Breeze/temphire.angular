@@ -1,9 +1,9 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ValidationService } from 'ideablade-validation';
-import { injectErrorVisibility } from 'ideablade-validation/angular';
 import { ButtonDirective } from '@openng/optimus-ui/button';
 import { MessageModule } from '@openng/optimus-ui/message';
+import { ValidationService } from 'ideablade-validation';
+import { injectErrorVisibility } from 'ideablade-validation/angular';
 
 import { AddressType, StaffingResource } from '../../core/model';
 import { AppDialogService } from '../../core/services/dialog.service';
@@ -16,8 +16,8 @@ import { ResourceAddressComponent } from './resource-address.component';
  * `Views/StaffingResource/StaffingResourceAddressListView.xaml`.
  *
  * The resource's addresses, one card each (`ResourceAddressComponent`, the port of the original's
- * per-row `StaffingResourceAddressItemViewModel`), with an Add button above them and the resource's
- * "at least one address" rule when it is broken.
+ * per-row `StaffingResourceAddressItemViewModel`), with an Add button above them and the
+ * resource's rules of the `addresses` group: "at least one address" and "one address per type".
  *
  * `LoadDataAsync` awaited `States.AllAsync(...)` before starting, so the ComboBox would not bind
  * against an empty ItemsSource.  The states are preloaded into the EntityManager cache (see
@@ -48,18 +48,19 @@ export class ResourceAddressListComponent {
   });
 
   /**
-   * The resource's "at least one address" rule, when it is broken.  It is a rule of the validation
-   * metadata about the whole resource, so no field shows it.  It comes from the continuous
-   * validation of the route's unit of work, which the tab marks use too (`ResourceDetailComponent`):
-   * the route's validation service shares it.
+   * The resource's broken rules of the validation metadata's `addresses` group: "at least one
+   * address" and "one address per type".  They are rules about the whole resource, so no field
+   * shows them; they show above the cards.  They come from the continuous validation of the route's
+   * unit of work, which the tab marks use too (`ResourceDetailComponent`): the route's validation
+   * service shares it.
    */
   readonly ruleErrors = computed(() => {
     const resource = this.staffingResource();
     const errors = (this.validationResult()?.validationErrors ?? []).filter(
-      (error) => error.model === resource && error.id === 'ADDRESS_REQUIRED',
+      (error) => error.model === resource && error.group === 'addresses',
     );
-    // On a new resource, the rule is broken from the start: it shows once the user breaks it again
-    // (deletes the last one) or tries to save.  See `ErrorVisibility`.
+    // On a new resource, "at least one" is broken from the start: it shows once the user breaks it
+    // again (deletes the last one) or tries to save.  See `ErrorVisibility`.
     // `shown` follows the visibility (a save attempt, say); without one, it returns them all.
     return this.visibility.shown(resource, errors);
   });

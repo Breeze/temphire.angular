@@ -151,6 +151,58 @@ describe('the server validation rules on the client', () => {
     expect(ruleIds()).toEqual(['ADDRESS_REQUIRED']);
   });
 
+  describe('one address and one phone number of each type', () => {
+    const HOME = crypto.randomUUID();
+    const WORK = crypto.randomUUID();
+
+    it("is a rule on the resource, about its own addresses, in the addresses group", () => {
+      const { service, manager, resource, addAddress, addPhoneNumber } = setUp();
+      const errorsOf = (model: Entity) =>
+        service.validateModelSync(model, 'StaffingResource').map((e) => [e.id, e.group, e.errorMessage]);
+      addAddress({ addressTypeId: HOME });
+      const second = addAddress({ addressTypeId: HOME });
+      addPhoneNumber();
+
+      expect(errorsOf(resource)).toEqual([
+        ['ADDRESS_TYPES_DIFFERENT', 'addresses', 'A staffing resource must have only one address per type'],
+      ]);
+
+      second.setProperty('addressTypeId', WORK);
+      expect(errorsOf(resource)).toEqual([]);
+
+      // A deleted address no longer counts.
+      second.setProperty('addressTypeId', HOME);
+      second.entityAspect.setDeleted();
+      expect(errorsOf(resource)).toEqual([]);
+
+      // Another resource's Home address is not a second one of this resource's.
+      const other = manager.createEntity('StaffingResource', { id: crypto.randomUUID(), firstName: 'Ann', lastName: 'Lee' }) as Entity & { id: string };
+      manager.createEntity('Address', { id: crypto.randomUUID(), staffingResourceId: other.id, addressTypeId: HOME });
+      expect(errorsOf(resource)).toEqual([]);
+    });
+
+    it('is a rule on the resource about its phone numbers too, in the phoneNumbers group', () => {
+      const { service, manager, resource, addAddress } = setUp();
+      addAddress();
+      const addPhone = (phoneNumberTypeId: string) =>
+        manager.createEntity('PhoneNumber', { id: crypto.randomUUID(), staffingResourceId: resource.id, phoneNumberTypeId });
+      addPhone(HOME);
+      addPhone(HOME);
+
+      expect(service.validateModelSync(resource, 'StaffingResource').map((e) => [e.id, e.group, e.errorMessage])).toEqual([
+        ['PHONE_NUMBER_TYPES_DIFFERENT', 'phoneNumbers', 'A staffing resource must have only one phone number per type'],
+      ]);
+    });
+
+    it("puts the resource's other address and phone number rules in the same groups", () => {
+      const { service, resource } = setUp();
+      expect(service.validateModelSync(resource, 'StaffingResource').map((e) => [e.id, e.group])).toEqual([
+        ['ADDRESS_REQUIRED', 'addresses'],
+        ['PHONE_NUMBER_REQUIRED', 'phoneNumbers'],
+      ]);
+    });
+  });
+
   it('has Breeze check a property rule, named by Breeze display name', () => {
     const { addAddress } = setUp();
     const address = addAddress({ stateId: EMPTY_GUID });
