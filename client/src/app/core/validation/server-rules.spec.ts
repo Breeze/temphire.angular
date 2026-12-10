@@ -174,7 +174,7 @@ describe('the server validation rules on the client', () => {
         ...values,
       });
       return service
-        .validateModelSync(entity, entityType, { predicate: (v) => v.name !== 'breeze' })
+        .validateModelSync(entity, entityType, { ruleFilter: ({ validator }) => validator.name !== 'breeze' })
         .filter((e) => e.isFor(property))
         .map((e) => e.errorMessage);
     }
