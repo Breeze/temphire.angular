@@ -7,8 +7,8 @@ import type { ValidationError } from 'ideablade-validation';
  * does not have to be hunted for.  The marks come from the entities, not from the fields, so they
  * don't depend on which tab's fields are on screen.  Which
  * tab an error belongs to follows from the type of the entity it is about, and for the resource's
- * own rules from the rule.  `resource-tabs.spec.ts` checks that every entity type and every rule
- * of the resource is placed, so a new one cannot quietly end up with no mark anywhere.
+ * own rules from the group of the rule.  `resource-tabs.spec.ts` checks that every entity type and
+ * every rule of the resource is placed, so a new one cannot quietly end up with no mark anywhere.
  */
 export type ResourceTab = 'contact' | 'rates' | 'work' | 'skills';
 
@@ -27,8 +27,8 @@ export const RESOURCE_TABS: readonly ResourceTabInfo[] = [
 
 /**
  * The tab that shows the errors of each entity type.  `null`: not on a tab.  The resource's own
- * fields are in the summary above the tabs, which is always in view (its rules are placed one by
- * one, below), and the lookups are read-only.
+ * fields are in the summary above the tabs, which is always in view (its rules are placed by group,
+ * below), and the lookups are read-only.
  */
 export const TAB_OF_ENTITY_TYPE: Readonly<Record<string, ResourceTab | null>> = {
   StaffingResource: null,
@@ -44,20 +44,20 @@ export const TAB_OF_ENTITY_TYPE: Readonly<Record<string, ResourceTab | null>> = 
 };
 
 /**
- * The resource's rules about its related entities, shown with those entities' lists rather than in
- * the summary.  Its other rules are about its own fields, in the summary.
+ * The groups of the resource's rules about its related entities (in the validation metadata),
+ * shown with those entities' lists rather than in the summary.  A new rule in one of these groups
+ * needs nothing here.  The resource's rules without a group are about its own fields, in the
+ * summary.
  */
-export const RESOURCE_RULES_ON_TABS: Readonly<Record<string, ResourceTab>> = {
-  ADDRESS_REQUIRED: 'contact',
-  ADDRESS_TYPES_DIFFERENT: 'contact',
-  PHONE_NUMBER_REQUIRED: 'contact',
-  PHONE_NUMBER_TYPES_DIFFERENT: 'contact',
+export const RESOURCE_RULE_GROUPS_ON_TABS: Readonly<Record<string, ResourceTab>> = {
+  addresses: 'contact',
+  phoneNumbers: 'contact',
 };
 
 /** The tab that shows `error`, or `null` when it is shown above the tabs. */
 export function tabOf(error: ValidationError): ResourceTab | null {
   if (error.modelType === 'StaffingResource') {
-    return RESOURCE_RULES_ON_TABS[error.id] ?? null;
+    return (error.group && RESOURCE_RULE_GROUPS_ON_TABS[error.group]) || null;
   }
   return TAB_OF_ENTITY_TYPE[error.modelType] ?? null;
 }

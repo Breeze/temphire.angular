@@ -647,7 +647,8 @@ The forms add no rules of their own; they show the verdict:
   tab is open, and follow the error visibility (`injectErrorVisibility()` in
   `ResourceDetailComponent`): a new resource's tabs are marked once the user breaks a rule or tries
   to save.  `resource-tabs.ts` places each error on a tab by the type of its entity, and the
-  resource's own rules by their id; its test fails for an entity type or a rule nobody has placed.
+  resource's own rules by their group; its test fails for an entity type or a group nobody has
+  placed.
 - **The name editor**, a Signal Form over names for a `StaffingResource`, validates a
   `ResourceName` view model with `validateWithMetadata`.  Its properties inherit the
   `StaffingResource` properties' Breeze rules with `from` (`core/validation/client-validation-metadata.ts`,

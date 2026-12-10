@@ -4,7 +4,7 @@ import { EntityType, MetadataStore } from 'breeze-client';
 import metadata from '../../../metadata.json';
 import validationMetadata from '../../../../server/TempHire.Server/Validation/validation.metadata.json';
 import {
-  RESOURCE_RULES_ON_TABS,
+  RESOURCE_RULE_GROUPS_ON_TABS,
   TAB_OF_ENTITY_TYPE,
   countByTab,
   describeProblems,
@@ -21,8 +21,8 @@ import {
 const RESOURCE_RULES_IN_SUMMARY = ['ADULT_WHEN_HIRED', 'DATE_OF_BIRTH_REQUIRED_WITH_HIRE_DATE', 'BORN_BEFORE_WORK_EXPERIENCE'];
 
 /** Just what `tabOf` reads of an error. */
-function error(modelType: string, id = 'required_name'): ValidationError {
-  return { modelType, id } as ValidationError;
+function error(modelType: string, id = 'required_name', group?: string): ValidationError {
+  return { modelType, id, group } as ValidationError;
 }
 
 describe('resource tabs', () => {
@@ -48,29 +48,32 @@ describe('resource tabs', () => {
   });
 
   it("places every one of the resource's own rules", () => {
-    // A rule or a group of rules (`{ group, rules }`), whose rules count too.
-    type Rule = { id?: string; rules?: Rule[] };
-    const idsOf = (rules: Rule[]): string[] => rules.flatMap((rule) => (rule.rules ? idsOf(rule.rules) : rule.id ? [rule.id] : []));
-    const ids = idsOf(validationMetadata.StaffingResource.rules);
-    expect(ids).toContain('ADDRESS_REQUIRED');
-    const unplaced = ids.filter((id) => !(id in RESOURCE_RULES_ON_TABS) && !RESOURCE_RULES_IN_SUMMARY.includes(id));
-    expect(unplaced).toEqual([]);
+    // A rule, or a group of rules (`{ group, rules }`): a group places all its rules.
+    type Rule = { id?: string; group?: string; rules?: Rule[] };
+    const rules: Rule[] = validationMetadata.StaffingResource.rules;
+    const groups = rules.flatMap((rule) => (rule.group ? [rule.group] : []));
+    const ungroupedIds = rules.flatMap((rule) => (!rule.group && rule.id ? [rule.id] : []));
+    expect(groups).toContain('addresses');
+    expect(groups.filter((group) => !(group in RESOURCE_RULE_GROUPS_ON_TABS))).toEqual([]);
+    expect(ungroupedIds.filter((id) => !RESOURCE_RULES_IN_SUMMARY.includes(id))).toEqual([]);
   });
 
-  it('places an error by its entity type, and a rule of the resource by the rule', () => {
+  it("places an error by its entity type, and a rule of the resource by the rule's group", () => {
     expect(tabOf(error('Address'))).toBe('contact');
     expect(tabOf(error('Rate'))).toBe('rates');
     expect(tabOf(error('WorkExperienceItem'))).toBe('work');
     expect(tabOf(error('Skill'))).toBe('skills');
-    expect(tabOf(error('StaffingResource', 'PHONE_NUMBER_REQUIRED'))).toBe('contact');
+    expect(tabOf(error('StaffingResource', 'PHONE_NUMBER_REQUIRED', 'phoneNumbers'))).toBe('contact');
     expect(tabOf(error('StaffingResource', 'ADULT_WHEN_HIRED'))).toBeNull();
     expect(tabOf(error('StaffingResource', 'required_firstName'))).toBeNull();
+    // A rule nobody has listed by id, in a group that is placed.
+    expect(tabOf(error('StaffingResource', 'SOME_NEW_ADDRESS_RULE', 'addresses'))).toBe('contact');
   });
 
   it('counts the errors of each tab', () => {
     const counts = countByTab([
       error('Address'),
-      error('StaffingResource', 'ADDRESS_REQUIRED'),
+      error('StaffingResource', 'ADDRESS_REQUIRED', 'addresses'),
       error('Rate'),
       error('StaffingResource', 'ADULT_WHEN_HIRED'),
     ]);
@@ -80,7 +83,7 @@ describe('resource tabs', () => {
   it('says where to look', () => {
     // All on one tab.
     expect(describeProblems([error('Rate')])).toBe('One problem needs fixing, on the Rates tab. It is highlighted.');
-    expect(describeProblems([error('Address'), error('StaffingResource', 'PHONE_NUMBER_REQUIRED')])).toBe(
+    expect(describeProblems([error('Address'), error('StaffingResource', 'PHONE_NUMBER_REQUIRED', 'phoneNumbers')])).toBe(
       '2 problems need fixing, on the Contact Information tab. They are highlighted.',
     );
     // All above the tabs, in view.
@@ -94,8 +97,8 @@ describe('resource tabs', () => {
     expect(
       describeProblems([
         error('StaffingResource', 'required_summary'),
-        error('StaffingResource', 'ADDRESS_REQUIRED'),
-        error('StaffingResource', 'PHONE_NUMBER_REQUIRED'),
+        error('StaffingResource', 'ADDRESS_REQUIRED', 'addresses'),
+        error('StaffingResource', 'PHONE_NUMBER_REQUIRED', 'phoneNumbers'),
         error('Address'),
         error('Address'),
         error('WorkExperienceItem'),
