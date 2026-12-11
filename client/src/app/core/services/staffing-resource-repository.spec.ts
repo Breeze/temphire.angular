@@ -47,7 +47,7 @@ describe('StaffingResourceRepository and StaffingResourceSearchService', () => {
       'skills',
       'workExperience',
     ]);
-    expect(query.wherePredicate?.toString()).toContain('id-1');
+    expect(query.wherePredicate?.toJSON()).toEqual({ id: 'id-1' });
     expect(query.queryOptions?.fetchStrategy).toBe(FetchStrategy.FromServer);
   });
 
