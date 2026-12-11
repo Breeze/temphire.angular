@@ -614,8 +614,9 @@ The forms add no rules of their own; they show the verdict:
   continuous result catches up with an edit a moment later and a Save clicked right after an edit
   would otherwise miss it.  Nothing is saved while any rule is broken, async ones included: the
   handler shows every error and says why.  After every save (a deletion too), each unit-of-work
-  manager drops its shared cache, on the saved event (`EventAggregator`), so the read-only views
-  re-read what was saved.
+  manager drops its shared cache, so the read-only views re-read what was saved: the saving
+  workspace's manager before the save's promise resolves, the others on the saved event
+  (`EventAggregator`).
 - **A new resource is not all red at once.**  The screen's `ErrorVisibility`
   (`provideErrorVisibility({ isNew: breezeIsNew, watchEntityStore: true })` in
   `ResourceMgtComponent`) decides which errors to show; validation itself is unchanged.  Loaded

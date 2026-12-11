@@ -177,12 +177,26 @@ are back to their originals is Unchanged while an edited address still keeps `ha
 const key = editMode === 'view' ? SHARED_UNIT_OF_WORK_KEY : id;
 ```
 
+In view mode it reads the resource from the shared cache when the cache holds it
+(`ResourceMgtUnitOfWork.getStaffingResource(id, { cacheFirst: true })`), and from the server
+otherwise.  DevForce did this by itself: its `EntityManager` kept a query cache and answered a query
+it had already run from the cache, unless told to go to the server.  Breeze runs every query on the
+server, so the check is written out.  It is safe because of the first consequence below: after any
+save the shared cache is empty, so what it holds is never older than the last save.  Sandboxes
+always query.
+
 Two consequences are worth calling out because they are not obvious:
 
-1. **After a save, the shared cache is dropped**, by every manager when its saved event comes
-   (`EventAggregator.lastSave`), so no workspace has to remember it.  The save happened in the sandbox, so the shared manager still holds the children it loaded
-   earlier — including any that were just deleted. A Breeze query merge never detaches entities the
-   server omitted, so re-querying would not remove them; the cache has to be cleared and re-seeded.
+1. **After a save, the shared cache is dropped**, by every manager, so no workspace has to
+   remember it.  The saving workspace's manager does it in its unit of work's commit callback, so
+   the cache is empty before `commit()` resolves: the view-mode reload that follows the save then
+   stays in the cache.  Every other manager does it when the saved event comes
+   (`EventAggregator.lastSave`), in an `effect`; an effect runs at the next change detection, which
+   can be after that reload has merged the server's answer, and clearing then would detach the
+   resource on screen.  The save happened in the sandbox, so the shared manager still holds the
+   children it loaded earlier — including any that were just deleted. A Breeze query merge never
+   detaches entities the server omitted, so re-querying would not remove them; the cache has to be
+   cleared and re-seeded.
 2. **The manager holds its units of work weakly**, as Punch's did (Cocktail's `ObjectManager`
    kept them in a `WeakRefDictionary`): `WeakRef`s, with a `FinalizationRegistry` that removes the
    keys of collected ones.  A sandbox lives as long as the screen holds it; after a save or a
