@@ -9,26 +9,23 @@ import {
 import { provideSignalFormsConfig } from '@angular/forms/signals';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
-import { configureBreeze } from 'breeze-client';
-import { httpClientFetch } from 'breeze-client/adapter-angular-httpclient';
+import { HttpClient } from '@angular/common/http';
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
-import { HttpClient } from '@angular/common/http';
+import { configureBreeze } from 'breeze-client';
+import { httpClientFetch } from 'breeze-client/adapter-angular-httpclient';
 
 import { provideRuleSources, provideValidation } from 'ideablade-validation/angular';
-import {
-  breezeModelType,
-  breezeRuleSource,
-  breezeValidator,
-} from 'ideablade-validation/breeze';
+import { breezeModelType, breezeRuleSource, breezeValidator } from 'ideablade-validation/breeze';
 
 import { routes } from './app.routes';
-import { EntityManagerProvider } from './core/services/entity-manager-provider';
-import { clientValidationMetadata } from './core/validation/client-validation-metadata';
 import { authInterceptor } from './core/services/auth.interceptor';
-import { TempHirePreset } from './core/theme/temphire-preset';
+import { EntityManagerProvider } from './core/services/entity-manager-provider';
 import { AppErrorHandler } from './core/services/error-handler.service';
+import { TempHirePreset } from './core/theme/temphire-preset';
+import { clientValidationMetadata } from './core/validation/client-validation-metadata';
+import { expressionFunctions } from './core/validation/expression-functions';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -73,6 +70,8 @@ export const appConfig: ApplicationConfig = {
       metadata: clientValidationMetadata,
       validators: [breezeValidator],
       modelTypeResolvers: [breezeModelType],
+      // isUnique and the other helper functions the rules call (see expressionFunctions).
+      ...expressionFunctions,
     }),
     provideRuleSources(() => breezeRuleSource(inject(EntityManagerProvider).metadataStore)),
 

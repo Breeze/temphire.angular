@@ -9,6 +9,7 @@ import { DataService, Entity, EntityManager, MetadataStore } from 'breeze-client
 import metadata from '../../../../metadata.json';
 import rules from '../../../../../server/TempHire.Server/Validation/validation.metadata.json';
 import { displayNameMetadata, setDisplayNames } from '../model-display-names';
+import { expressionFunctions } from './expression-functions';
 
 /**
  * The server's validation metadata, as the client uses it: installed into Breeze next to Breeze's
@@ -38,6 +39,7 @@ describe('the server validation rules on the client', () => {
     // A service whose entity store is the manager's entities, as a unit of work's is.
     const service = createValidationService({
       metadata: [serverRules, displayNameMetadata(metadataStore)],
+      ...expressionFunctions,
       validators: [breezeValidator],
       entityStore: breezeEntityStore(manager),
     });
