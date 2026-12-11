@@ -73,4 +73,14 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
 
     this.search = new StaffingResourceSearchService(this.manager);
   }
+
+  async getStaffingResource(
+    key: string,
+    options?: { cacheFirst?: boolean },
+  ): Promise<StaffingResource | null> {
+    const { cacheFirst = false } = options ?? {};
+    const getFromCache = () => cacheFirst && this.manager.getEntityByKey(StaffingResource, key);
+
+    return getFromCache() || (await this.staffingResources.withId(key));
+  }
 }

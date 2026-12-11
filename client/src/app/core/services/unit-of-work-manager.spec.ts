@@ -113,6 +113,19 @@ describe('UnitOfWorkManager', () => {
     expect(invoicesShared.clear).toHaveBeenCalledTimes(2);
   });
 
+  it('drops its own shared cache before the save resolves, and not again afterwards', async () => {
+    const { orders } = setUp();
+    const shared = orders.get(SHARED_UNIT_OF_WORK_KEY);
+
+    // A screen reloads into the shared unit of work as soon as its save is done.  The cache must
+    // be empty by then: a clear after the reload would detach what it loaded.
+    await orders.get('order-1').commit();
+    expect(shared.clear).toHaveBeenCalledTimes(1);
+
+    TestBed.tick();
+    expect(shared.clear).toHaveBeenCalledTimes(1);
+  });
+
   it("drops every workspace's shared cache after a change saved elsewhere (Quinn)", () => {
     const { orders, invoices, events } = setUp();
     const ordersShared = orders.get(SHARED_UNIT_OF_WORK_KEY);

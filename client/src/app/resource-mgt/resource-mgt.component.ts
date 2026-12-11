@@ -15,19 +15,19 @@ import { provideErrorVisibility, provideValidationScope } from 'ideablade-valida
 import { breezeIsNew } from 'ideablade-validation/breeze';
 
 import { CanComponentDeactivate } from '../app.routes';
-import { StaffingResourceListItem } from '../core/projections/staffing-resource-list-item';
 import { StaffingResource } from '../core/model';
-import { BusyService } from '../core/services/busy.service';
+import { StaffingResourceListItem } from '../core/projections/staffing-resource-list-item';
 import { AuthService } from '../core/services/auth.service';
+import { BusyService } from '../core/services/busy.service';
 import { AppDialogService } from '../core/services/dialog.service';
 import { EventAggregator, SavedElsewhere } from '../core/services/event-aggregator';
 import { ResourceMgtUnitOfWork } from '../core/services/resource-mgt-unit-of-work';
+import { ResourceMgtUnitOfWorkManager } from '../core/services/resource-mgt-unit-of-work-manager';
 import { SaveHandler, type SaveOptions } from '../core/services/save-handler';
 import { ToolbarGroup, registerToolbarGroup } from '../core/services/toolbar.service';
-import { ResourceMgtUnitOfWorkManager } from '../core/services/resource-mgt-unit-of-work-manager';
 import { SHARED_UNIT_OF_WORK_KEY } from '../core/services/unit-of-work-manager';
 import { ResourceDetailComponent } from './resource-detail.component';
-import { ResourceNameEditorComponent, ResourceName } from './resource-name-editor.component';
+import { ResourceName, ResourceNameEditorComponent } from './resource-name-editor.component';
 import { ResourceSearchComponent } from './resource-search.component';
 import { describeProblems } from './resource-tabs';
 
@@ -368,13 +368,17 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
       // Select the row before saving.  The save reloads the search list (it reads
       // `EventAggregator.lastSave`), and the list keeps the selected row selected if it is there -
       // which, for a newly added resource, it only is from this save on.
-      const saved = await this.saveHandler.save(unitOfWork, this.validation, this.saveOptions(() => this.selectedId.set(id)));
+      const saved = await this.saveHandler.save(
+        unitOfWork,
+        this.validation,
+        this.saveOptions(() => this.selectedId.set(id)),
+      );
       if (!saved) {
         // Rules are broken: the handler has shown them and said why nothing was saved.
         return;
       }
-      // The save drops the shared cache (the unit-of-work manager handles the saved event), so the
-      // view-mode load below re-reads the saved graph.  The sandbox needs no releasing: once the
+      // The save has dropped the shared cache before resolving (`UnitOfWorkManager.create`), so the
+      // view-mode load below re-reads the saved graph into it, and it stays there.  The sandbox needs no releasing: once the
       // screen moves on, nothing holds it.
       await this.loadDetail(id, 'view');
     });
@@ -412,7 +416,9 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
       return;
     }
 
-    const answer = await this.dialogs.confirmYesNo(`Are you sure you want to delete ${resource.fullName}?`);
+    const answer = await this.dialogs.confirmYesNo(
+      `Are you sure you want to delete ${resource.fullName}?`,
+    );
     if (answer !== 'yes') {
       return;
     }
@@ -444,7 +450,9 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
 
     if (
       unitOfWork.hasChanges() &&
-      (await this.dialogs.confirm('There are unsaved changes. Refreshing the data will discard all unsaved changes.')) !== 'ok'
+      (await this.dialogs.confirm(
+        'There are unsaved changes. Refreshing the data will discard all unsaved changes.',
+      )) !== 'ok'
     ) {
       return;
     }
@@ -520,7 +528,7 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
     await this.run(async () => {
       const key = editMode === 'view' ? SHARED_UNIT_OF_WORK_KEY : id;
       const unitOfWork = this.unitOfWorkManager.get(key);
-      const resource = await unitOfWork.staffingResources.withId(id);
+      const resource = await unitOfWork.getStaffingResource(id, { cacheFirst: key === SHARED_UNIT_OF_WORK_KEY });
 
       if (!resource) {
         this.clearDetail();
@@ -579,7 +587,9 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
     if (answer === 'yes') {
       let saved: boolean;
       try {
-        saved = await this.busy.run(this.saveHandler.save(unitOfWork, this.validation, this.saveOptions()));
+        saved = await this.busy.run(
+          this.saveHandler.save(unitOfWork, this.validation, this.saveOptions()),
+        );
       } catch (error) {
         // The one failure this screen catches, because it acts on it: the user stays on this
         // resource with their edits instead of leaving and losing them.  Reporting it is still the

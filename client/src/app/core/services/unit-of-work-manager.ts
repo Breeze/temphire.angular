@@ -33,12 +33,17 @@ export const SHARED_UNIT_OF_WORK_KEY = '00000000-0000-0000-0000-000000000000';
  * **Saves and sign-out come as events** (`EventAggregator`), as `SavedMessage` and
  * `LoggedOutMessage` did in Punch.  A unit of work announces its saves there, and every manager -
  * every workspace's - reacts itself: after a save it drops its shared cache, and at sign-out it
- * forgets every unit of work.  Nobody calls a manager for either.
+ * forgets every unit of work.  Nobody calls a manager for either.  The one exception is a save of
+ * the manager's own units of work: it drops its own shared cache at once, before the save's promise
+ * resolves, rather than in the effect (see `create`).
  */
 export abstract class UnitOfWorkManager<T extends UnitOfWork> {
   protected readonly emProvider = inject(EntityManagerProvider);
   private readonly events = inject(EventAggregator);
   private readonly cache = new Map<string, WeakRef<T>>();
+
+  /** Every unit of work this manager created: their saves have dropped the shared cache already. */
+  private readonly own = new WeakSet<object>();
 
   /** Removes a key once its unit of work is collected, unless the key has a newer one by then. */
   private readonly collected = new FinalizationRegistry<string>((key) => {
@@ -52,12 +57,17 @@ export abstract class UnitOfWorkManager<T extends UnitOfWork> {
     const earlierSave = untracked(this.events.lastSave);
     const earlierLogout = untracked(this.events.lastLogout);
 
-    // `IHandle<SavedMessage>`.  The effect runs at the next change detection: before any reload that
-    // follows the save has had the server's answer to merge into the cache.
+    // `IHandle<SavedMessage>`, for saves of other workspaces' units of work and changes saved
+    // elsewhere (Quinn).  The effect only runs at the next change detection, so it can't be relied on
+    // to come before a reload: this manager's own saves have dropped the cache already (see `create`),
+    // and clearing it again here would detach what a reload had just loaded.
     effect(() => {
       const save = this.events.lastSave();
       if (save && save !== earlierSave) {
-        untracked(() => this.dropSharedCache(save.unitOfWork?.deref()));
+        const saved = save.unitOfWork?.deref();
+        if (!saved || !this.own.has(saved)) {
+          untracked(() => this.dropSharedCache(saved));
+        }
       }
     });
 
@@ -92,9 +102,18 @@ export abstract class UnitOfWorkManager<T extends UnitOfWork> {
   /**
    * Creates a unit of work without keeping it under a key - port of `IUnitOfWorkManager.Create`.
    * See `add`.  Its saves are announced as events.
+   *
+   * A save drops this manager's shared cache before it announces the save, and so before `commit()`
+   * resolves: a screen that reloads into the shared unit of work as soon as its save is done reads
+   * into a cache that is already empty, and keeps what it read.  Left to the effect, the clear could
+   * come after the reload had merged the server's answer, detaching the entities on screen.
    */
   create(): T {
-    const unitOfWork = this.newUnitOfWork(() => this.events.saved(unitOfWork));
+    const unitOfWork = this.newUnitOfWork(() => {
+      this.dropSharedCache(unitOfWork);
+      this.events.saved(unitOfWork);
+    });
+    this.own.add(unitOfWork);
     return unitOfWork;
   }
 
