@@ -177,12 +177,14 @@ are back to their originals is Unchanged while an edited address still keeps `ha
 const key = editMode === 'view' ? SHARED_UNIT_OF_WORK_KEY : id;
 ```
 
-In view mode it reads the resource from the shared cache when the cache holds it
-(`staffingResources.withId(id, { cacheFirst: true })`), and from the server otherwise.  DevForce
-did this by itself: its `EntityManager` kept a query cache and answered a query it had already run
+In view mode it reads the resource from the shared cache when the cache holds it, and from the
+server otherwise; a sandbox always loads it from the server
+(`staffingResources.withId(id, { cacheFirst: key === SHARED_UNIT_OF_WORK_KEY })`).  DevForce did
+this by itself: its `EntityManager` kept a query cache and answered a query it had already run
 from the cache, unless told to go to the server.  Breeze runs every query on the server, so the
-check is written out, in `StaffingResourceRepository`: as in the original, the repository decides
-where a resource comes from.  It is safe because of the first consequence below: after any
+check is written out.  Every repository's `withId` reads the cache first by default, and takes
+`cacheFirst: false` to go to the server; `StaffingResourceRepository` overrides `withId` to decide what loading a resource brings with it,
+with the same option and default.  It is safe because of the first consequence below: after any
 save the shared cache is empty, so what it holds is never older than the last save.  Sandboxes
 always query.
 

@@ -52,7 +52,7 @@ describe('StaffingResourceRepository and StaffingResourceSearchService', () => {
     expect(query.queryOptions?.fetchStrategy).toBe(FetchStrategy.FromServer);
   });
 
-  it('reads a cached resource only when asked to, and queries for one it does not hold', async () => {
+  it('reads a cached resource unless told not to, and queries for one it does not hold', async () => {
     const { manager, queries } = setUp([]);
     const cached = manager.createEntity(
       'StaffingResource',
@@ -61,13 +61,13 @@ describe('StaffingResourceRepository and StaffingResourceSearchService', () => {
     ) as StaffingResource;
     const repository = new StaffingResourceRepository(manager);
 
-    expect(await repository.withId('id-1', { cacheFirst: true })).toBe(cached);
+    expect(await repository.withId('id-1')).toBe(cached);
     expect(queries).toHaveLength(0);
 
-    await repository.withId('id-1');
+    await repository.withId('id-1', { cacheFirst: false });
     expect(queries).toHaveLength(1);
 
-    expect(await repository.withId('id-2', { cacheFirst: true })).toBeNull();
+    expect(await repository.withId('id-2')).toBeNull();
     expect(queries).toHaveLength(2);
   });
 

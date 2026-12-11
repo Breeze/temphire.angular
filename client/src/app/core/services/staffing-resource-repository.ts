@@ -1,7 +1,7 @@
 import { EntityManager, EntityQuery } from 'breeze-client';
 
 import { StaffingResource } from '../model';
-import { Repository } from './repository';
+import { Key, Repository, WithIdOptions } from './repository';
 
 /**
  * Port of `DomainServices/Repositories/StaffingResourceRepository.cs`.  The repository decides what
@@ -21,18 +21,20 @@ export class StaffingResourceRepository extends Repository<StaffingResource> {
    * The resource with its addresses, phone numbers, rates, skills and work experience, or `null`
    * if there is none.
    *
-   * From the server, unless `cacheFirst` is set and the cache holds the resource.  A resource in the
-   * cache isn't in general known to have its children loaded, so set it only for the shared unit of
-   * work, as view mode does: everything in its cache was loaded here, and every save drops that
-   * cache before `commit()` resolves (`UnitOfWorkManager`), so a resource it holds is complete and
-   * never older than the last save.  DevForce's query cache did this by itself, answering a query it
-   * had seen before from the cache; Breeze runs every query on the server, so it is asked for here.
+   * From the cache when it holds the resource, as for every repository, unless `cacheFirst` is
+   * `false`.  A resource in the cache isn't in general known to have its children loaded, so the
+   * caller decides: view mode reads the shared unit of work's cache, where everything was loaded
+   * here, and every save drops that cache before `commit()` resolves (`UnitOfWorkManager`), so a
+   * resource it holds is complete and never older than the last save.  A sandbox passes `false`,
+   * to edit what the server holds now.  DevForce's query cache did this by itself, answering a
+   * query it had seen before from the cache; Breeze runs every query on the server, so it is asked
+   * for here.
    */
   override async withId(
-    key: string,
-    options?: { cacheFirst?: boolean },
+    key: Key<StaffingResource, 'id'>,
+    { cacheFirst = true }: WithIdOptions = {},
   ): Promise<StaffingResource | null> {
-    if (options?.cacheFirst) {
+    if (cacheFirst) {
       const cached = this.manager.getEntityByKey(StaffingResource, key);
       if (cached) {
         return cached;
