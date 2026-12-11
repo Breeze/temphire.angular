@@ -70,7 +70,8 @@ across almost literally, and so did the cached lookup data and the save intercep
 
 Where the two differ, the conversion notes say so and say why: the domain model can no longer be
 one assembly shared by client and server (the client is TypeScript now), there is no lazy loading
-(the detail screen loads what it needs in one query), and queries travel as JSON rather than
+(the detail screen loads what it needs in one query), there is no query cache (a resource being
+viewed is looked up in the cache before it is queried), and queries travel as JSON rather than
 expression trees.
 
 ### Converting faithfully, then modernizing the code

@@ -378,8 +378,8 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
         return;
       }
       // The save has dropped the shared cache before resolving (`UnitOfWorkManager.create`), so the
-      // view-mode load below re-reads the saved graph into it, and it stays there.  The sandbox needs no releasing: once the
-      // screen moves on, nothing holds it.
+      // view-mode load below re-reads the saved graph into it, and it stays there.  The sandbox
+      // needs no releasing: once the screen moves on, nothing holds it.
       await this.loadDetail(id, 'view');
     });
   }
