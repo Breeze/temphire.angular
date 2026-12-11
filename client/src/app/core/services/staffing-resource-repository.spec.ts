@@ -1,6 +1,7 @@
 import {
   EntityManager,
   EntityQuery,
+  EntityState,
   FetchStrategy,
   MetadataStore,
   QueryResult,
@@ -49,6 +50,25 @@ describe('StaffingResourceRepository and StaffingResourceSearchService', () => {
     ]);
     expect(query.wherePredicate?.toJSON()).toEqual({ id: 'id-1' });
     expect(query.queryOptions?.fetchStrategy).toBe(FetchStrategy.FromServer);
+  });
+
+  it('reads a cached resource only when asked to, and queries for one it does not hold', async () => {
+    const { manager, queries } = setUp([]);
+    const cached = manager.createEntity(
+      'StaffingResource',
+      { id: 'id-1' },
+      EntityState.Unchanged,
+    ) as StaffingResource;
+    const repository = new StaffingResourceRepository(manager);
+
+    expect(await repository.withId('id-1', { cacheFirst: true })).toBe(cached);
+    expect(queries).toHaveLength(0);
+
+    await repository.withId('id-1');
+    expect(queries).toHaveLength(1);
+
+    expect(await repository.withId('id-2', { cacheFirst: true })).toBeNull();
+    expect(queries).toHaveLength(2);
   });
 
   it('answers null for a resource that does not exist', async () => {

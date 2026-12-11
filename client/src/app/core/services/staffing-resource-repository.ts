@@ -19,10 +19,26 @@ export class StaffingResourceRepository extends Repository<StaffingResource> {
 
   /**
    * The resource with its addresses, phone numbers, rates, skills and work experience, or `null`
-   * if there is none.  Always from the server: a resource already in the cache (from a save, say)
-   * isn't known to have its children loaded.
+   * if there is none.
+   *
+   * From the server, unless `cacheFirst` is set and the cache holds the resource.  A resource in the
+   * cache isn't in general known to have its children loaded, so set it only for the shared unit of
+   * work, as view mode does: everything in its cache was loaded here, and every save drops that
+   * cache before `commit()` resolves (`UnitOfWorkManager`), so a resource it holds is complete and
+   * never older than the last save.  DevForce's query cache did this by itself, answering a query it
+   * had seen before from the cache; Breeze runs every query on the server, so it is asked for here.
    */
-  override async withId(key: string): Promise<StaffingResource | null> {
+  override async withId(
+    key: string,
+    options?: { cacheFirst?: boolean },
+  ): Promise<StaffingResource | null> {
+    if (options?.cacheFirst) {
+      const cached = this.manager.getEntityByKey(StaffingResource, key);
+      if (cached) {
+        return cached;
+      }
+    }
+
     const query = EntityQuery.from(StaffingResource)
       .where({ id: key })
       .expand(['addresses', 'phoneNumbers', 'rates', 'skills', 'workExperience'].join(','));
