@@ -27,7 +27,8 @@ import { IEntityFactory, UnitOfWork } from './unit-of-work';
 export class ResourceMgtUnitOfWork extends UnitOfWork {
   /**
    * Its `withId` loads a resource with all of its children: what the detail screens expect of any
-   * resource they show.  View mode passes `cacheFirst` to read the shared unit of work's cache.
+   * resource they show.  View mode reads the shared unit of work's cache first; a sandbox passes
+   * `cacheFirst: false` to load the resource from the server.
    */
   readonly staffingResources: StaffingResourceRepository;
   readonly addresses: IRepository<Address>;
