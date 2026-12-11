@@ -10,6 +10,7 @@ import rules from '../../../../../server/TempHire.Server/Validation/validation.m
 import { PhoneNumber, StaffingResource } from '../../core/model';
 import { ResourceMgtUnitOfWork } from '../../core/services/resource-mgt-unit-of-work';
 import { ResourcePhoneComponent } from './resource-phone.component';
+import { expressionFunctions } from '../../core/validation/expression-functions';
 
 /**
  * One phone number card: the number written the preferred way when the user leaves the field, and
@@ -44,7 +45,12 @@ describe('ResourcePhoneComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         // As the app registers them (app.config.ts): the server's rules run with Breeze's own.
-        provideValidation({ metadata: serverRules, validators: [breezeValidator], modelTypeResolvers: [breezeModelType] }),
+        provideValidation({
+          metadata: serverRules,
+          validators: [breezeValidator],
+          modelTypeResolvers: [breezeModelType],
+          ...expressionFunctions,
+        }),
       ],
     });
 

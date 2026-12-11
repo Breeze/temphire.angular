@@ -1,14 +1,15 @@
 {
-  "$comment": "IdeaBlade Validation Editor project (https://github.com/Breeze/ideablade-validation-editor): TempHire's validation metadata, the server's and the client's, and what the editor offers in its forms and code completion: the entities from the Breeze metadata (client/metadata.json, which npm run model exports and generates the entity classes from), the list projection and the name editor's view model. client/display-names.metadata.json holds the properties' display names, which the editor uses when it shows and prints the rules; the app sets them in code (client/src/app/core/model-display-names.ts) and does not read this file, which npm run model writes from that code (npm run model:display-names on its own), so don't edit it here. Paths are relative to this file.",
+  "$comment": "IdeaBlade Validation Editor project (https://github.com/Breeze/ideablade-validation-editor): TempHire's validation metadata, the server's and the client's, and what the editor offers in its forms and code completion: the entities from the Breeze metadata (client/metadata.json, which npm run model exports and generates the entity classes from), the list projection, the name editor's view model, and the helper functions the rules call (isUnique, in client/src/app/core/validation/expression-functions.ts). client/display-names.metadata.json holds the properties' display names, which the editor uses when it shows and prints the rules; the app sets them in code (client/src/app/core/model-display-names.ts) and does not read this file, which npm run model writes from that code (npm run model:display-names on its own), so don't edit it here. Paths are relative to this file.",
   "metadata": [
     "server/TempHire.Server/Validation/validation.metadata.json",
     "client/src/app/core/validation/client-validation-metadata.ts",
     "client/display-names.metadata.json"
   ],
   "sources": [
-    "client/metadata.json",
     "client/src/app/core/projections/*.ts",
-    "client/src/app/resource-mgt/resource-name-editor.component.ts"
+    "client/metadata.json",
+    "client/src/app/resource-mgt/resource-name-editor.component.ts",
+    "client/src/app/core/validation/expression-functions.ts"
   ],
   "otherValidators": [],
   "camelCase": true,

@@ -12,6 +12,7 @@ import { StaffingResource } from '../../core/model';
 import { AppDialogService } from '../../core/services/dialog.service';
 import { ResourceMgtUnitOfWork } from '../../core/services/resource-mgt-unit-of-work';
 import { ResourceAddressListComponent } from './resource-address-list.component';
+import { expressionFunctions } from '../../core/validation/expression-functions';
 
 /**
  * Regression test: an address added after the type dialog closes must appear at once.
@@ -115,6 +116,7 @@ describe('ResourceAddressListComponent', () => {
           provideZonelessChangeDetection(),
           provideValidation({
             metadata: [serverRules, displayNameMetadata(metadataStore)],
+            ...expressionFunctions,
             validators: [breezeValidator],
             modelTypeResolvers: [breezeModelType],
           }),

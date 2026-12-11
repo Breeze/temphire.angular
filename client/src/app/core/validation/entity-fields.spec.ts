@@ -23,6 +23,7 @@ import rules from '../../../../../server/TempHire.Server/Validation/validation.m
 import { displayNameMetadata, setDisplayNames } from '../model-display-names';
 import { clientValidationMetadata } from './client-validation-metadata';
 import { FieldErrorsDirective } from './field-errors.directive';
+import { expressionFunctions } from './expression-functions';
 
 /**
  * Entity fields as the app builds them: the library's template-driven-forms directives over a
@@ -60,6 +61,7 @@ describe('entity fields', () => {
         provideZonelessChangeDetection(),
         provideValidation({
           metadata: [clientValidationMetadata, serverRules, displayNameMetadata(metadataStore)],
+          ...expressionFunctions,
           validators: [breezeValidator],
           modelTypeResolvers: [breezeModelType],
         }),
