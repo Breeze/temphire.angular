@@ -362,7 +362,9 @@ Everything below is a conscious departure from the original.
 - **Adding an entity type** means: POCO + `DbSet` on the server, a `[HttpGet]` action returning
   `IQueryable<T>` on the controller of the workspace that uses it, then `npm run model` in
   `client/` to export the metadata and generate the TypeScript class (registration is generated
-  too), and a repository on that workspace's unit of work (`this.createRepository(MyEntity)`). If
+  too), and, if screens query or load it by itself, a repository on that workspace's unit of work
+  (`this.createRepository(MyEntity)`).  A child that loads with its parent, such as a resource's
+  addresses, needs none: screens reach it through the parent.  If
   loading the entity should bring related entities with it, subclass `Repository` and override
   `withId`, as `StaffingResourceRepository` does, so no caller has to know what to expand.
   Repositories query the entity type's `defaultResourceName` from the metadata, which is the

@@ -1,15 +1,5 @@
 import { environment } from '../../../environments/environment';
-import {
-  Address,
-  AddressType,
-  PhoneNumber,
-  PhoneNumberType,
-  Rate,
-  RateType,
-  Skill,
-  State,
-  WorkExperienceItem,
-} from '../model';
+import { AddressType, PhoneNumberType, RateType, State } from '../model';
 import { EntityManagerProvider } from './entity-manager-provider';
 import { Repository } from './repository';
 import { StaffingResourceRepository } from './staffing-resource-repository';
@@ -30,11 +20,6 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
    * `cacheFirst: false` to load the resource from the server.  Its `create` starts a new one.
    */
   readonly staffingResources: StaffingResourceRepository;
-  readonly addresses: Repository<Address>;
-  readonly phoneNumbers: Repository<PhoneNumber>;
-  readonly rates: Repository<Rate>;
-  readonly skills: Repository<Skill>;
-  readonly workExperienceItems: Repository<WorkExperienceItem>;
 
   readonly addressTypes: Repository<AddressType>;
   readonly phoneNumberTypes: Repository<PhoneNumberType>;
@@ -49,11 +34,6 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
     super(emProvider, environment.resourceMgtApiRoot, onCommitted);
 
     this.staffingResources = new StaffingResourceRepository(this.manager);
-    this.addresses = this.createRepository(Address);
-    this.phoneNumbers = this.createRepository(PhoneNumber);
-    this.rates = this.createRepository(Rate);
-    this.skills = this.createRepository(Skill);
-    this.workExperienceItems = this.createRepository(WorkExperienceItem);
 
     this.addressTypes = this.createRepository(AddressType, true);
     this.phoneNumberTypes = this.createRepository(PhoneNumberType, true);
