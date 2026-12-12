@@ -42,11 +42,6 @@
   width: 8rem;
 }
 
-.rates__amount--text {
-  display: inline-block;
-  text-align: right;
-}
-
 :host ::ng-deep .rates__amount-input {
   width: 8rem;
   text-align: right;

@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective } from '@openng/optimus-ui/button';
@@ -37,7 +36,6 @@ import { FieldErrorsDirective } from '../../core/validation/field-errors.directi
     ValidationFormsDirectives,
     FieldErrorsDirective,
     FormsModule,
-    CurrencyPipe,
     ButtonDirective,
     InputNumberModule,
   ],

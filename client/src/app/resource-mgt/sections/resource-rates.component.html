@@ -18,25 +18,20 @@
         <div class="rates__row" ngForm [validationModel]="rate">
           <span class="rates__type">{{ rate.rateType?.displayName }}</span>
 
-          @if (readOnly()) {
-            <span class="rates__amount rates__amount--text">
-              {{ rate.amount | currency: 'USD' : 'symbol' : '1.2-2' }}
-            </span>
-          } @else {
-            <p-inputnumber
-              class="rates__amount"
-              name="amount"
-              [(ngModel)]="rate.amount"
-              #amount="fieldErrors"
-              [invalid]="amount.invalid()"
-              mode="currency"
-              currency="USD"
-              locale="en-US"
-              [minFractionDigits]="2"
-              [maxFractionDigits]="2"
-              inputStyleClass="rates__amount-input"
-            />
-          }
+          <p-inputnumber
+            class="rates__amount"
+            name="amount"
+            [(ngModel)]="rate.amount"
+            #amount="fieldErrors"
+            [readonly]="readOnly()"
+            [invalid]="amount.invalid()"
+            mode="currency"
+            currency="USD"
+            locale="en-US"
+            [minFractionDigits]="2"
+            [maxFractionDigits]="2"
+            inputStyleClass="rates__amount-input"
+          />
 
           <button
             pButton
