@@ -4,6 +4,7 @@ import { ButtonDirective } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 
 import { Skill, StaffingResource } from '../../core/model';
+import { inSavedOrder } from '../../core/saved-order';
 import { ResourceMgtUnitOfWork } from '../../core/services/resource-mgt-unit-of-work';
 import { ValidationFormsDirectives } from 'ideablade-validation/angular';
 
@@ -23,8 +24,8 @@ import { FieldErrorsDirective } from '../../core/validation/field-errors.directi
  *    with the resource via `expand` in `StaffingResourceRepository.withId` - so the flag
  *    has no equivalent and is dropped.  `IsEmpty` survives as the placeholder below.
  *  - The view model handled `SavedMessage` purely to re-raise `SkillsSorted` after a save.  Here
- *    `sortedSkills` is a `computed` over the unit of work's `changes` signal, so it re-sorts
- *    whenever a skill changes; there is nothing to subscribe to.
+ *    `sortedSkills` is a `computed` over the unit of work's `changes` signal, so there is nothing
+ *    to subscribe to.  As in the original, the order only changes with a save (`inSavedOrder`).
  */
 @Component({
   selector: 'app-resource-skills',
@@ -44,20 +45,21 @@ export class ResourceSkillsComponent {
   readonly unitOfWork = input.required<ResourceMgtUnitOfWork>();
 
   /**
-   * Port of the `SkillsSorted` property.  A skill added by `Add` starts with no description, so the
-   * comparison has to tolerate an undefined value - `OrderBy` on a null string was happy to.
-   */
-  /**
-   * The rows to show.  Breeze changes `staffingResource.skills` in place, which nothing reactive sees, and
-   * an add finishes after the type dialog closes - outside any event in this component - so with
-   * OnPush change detection the view would not re-render.  Reading the unit of work's `changes`
-   * signal re-derives the rows, and re-renders the view, whenever an entity in it changes.
+   * Port of the `SkillsSorted` property: the rows to show.
+   *
+   * Breeze changes `staffingResource.skills` in place, which nothing
+   * reactive sees, so with OnPush change detection the view would not re-render.  Reading the unit
+   * of work's `changes` signal re-derives the rows, and re-renders the view, whenever an entity in
+   * it changes.
    */
   readonly sortedSkills = computed<Skill[]>(() => {
     this.unitOfWork().changes();
-    const skills = this.staffingResource().skills ?? [];
-
-    return [...skills].sort((a, b) => (a.description ?? '').localeCompare(b.description ?? ''));
+    return inSavedOrder(
+      this.staffingResource().skills ?? [],
+      'description',
+      (a, b) => (a ?? '').localeCompare(b ?? ''),
+      'last',
+    );
   });
 
   /** Port of `StaffingResourceSkillsViewModel.Add`. */

@@ -7,6 +7,7 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
 
 import { StaffingResource, WorkExperienceItem } from '../../core/model';
+import { inSavedOrder } from '../../core/saved-order';
 import { ResourceMgtUnitOfWork } from '../../core/services/resource-mgt-unit-of-work';
 import { ValidationFormsDirectives } from 'ideablade-validation/angular';
 
@@ -29,8 +30,9 @@ import { FieldErrorsDirective } from '../../core/validation/field-errors.directi
  *    in `StaffingResourceRepository.withId`, so there is nothing to wait for and the flag
  *    is dropped.  `IsEmpty` survives as the placeholder below.
  *  - The original also subscribed to `SavedMessage` to re-sort after a save.  Here
- *    `sortedWorkExperience` is a `computed` over the unit of work's `changes` signal, so it re-sorts
- *    whenever an item changes; no subscription is needed.
+ *    `sortedWorkExperience` is a `computed` over the unit of work's `changes` signal, so no
+ *    subscription is needed.  As in the original, the order only changes with a save
+ *    (`inSavedOrder`); until then a new item stays on top.
  */
 @Component({
   selector: 'app-resource-work-experience',
@@ -52,18 +54,23 @@ export class ResourceWorkExperienceComponent {
   readonly readOnly = input.required<boolean>();
   readonly unitOfWork = input.required<ResourceMgtUnitOfWork>();
 
-  /** The `WorkExperienceSorted` property, flipped to most-recent-first. */
   /**
-   * The rows to show.  Breeze changes `staffingResource.workExperience` in place, which nothing reactive sees, and
-   * an add finishes after the type dialog closes - outside any event in this component - so with
-   * OnPush change detection the view would not re-render.  Reading the unit of work's `changes`
-   * signal re-derives the rows, and re-renders the view, whenever an entity in it changes.
+   * The `WorkExperienceSorted` property, flipped to most-recent-first: the rows to show.  By the
+   * saved dates, with new rows on top, so a row stays in place until a save.
+   *
+   * Breeze changes `staffingResource.workExperience` in place, which nothing
+   * reactive sees, so with OnPush change detection the view would not re-render.  Reading the unit
+   * of work's `changes` signal re-derives the rows, and re-renders the view, whenever an entity in
+   * it changes.
    */
   readonly sortedWorkExperience = computed<WorkExperienceItem[]>(() => {
     this.unitOfWork().changes();
-    const items = this.staffingResource().workExperience ?? [];
-
-    return [...items].sort((a, b) => this.timeOf(b.from) - this.timeOf(a.from));
+    return inSavedOrder(
+      this.staffingResource().workExperience ?? [],
+      'from',
+      (a, b) => b.getTime() - a.getTime(),
+      'first',
+    );
   });
 
   /** Port of `StaffingResourceWorkExperienceViewModel.Add`. */
@@ -82,10 +89,5 @@ export class ResourceWorkExperienceComponent {
     }
 
     this.staffingResource().deleteWorkExperience(item);
-  }
-
-  /** `from` is non-nullable in the model, but a half-filled new row can still hold nothing yet. */
-  private timeOf(value: Date | null | undefined): number {
-    return value ? new Date(value).getTime() : 0;
   }
 }
