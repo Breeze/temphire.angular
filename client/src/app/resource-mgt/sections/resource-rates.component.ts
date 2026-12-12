@@ -1,13 +1,16 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective } from '@openng/optimus-ui/button';
 import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
+import { MessageModule } from '@openng/optimus-ui/message';
+import { ValidationService } from 'ideablade-validation';
 
 import { Rate, RateType, StaffingResource } from '../../core/model';
 import { AppDialogService } from '../../core/services/dialog.service';
 import { ResourceMgtUnitOfWork } from '../../core/services/resource-mgt-unit-of-work';
 import { ItemSelectorComponent, ItemSelectorData } from '../item-selector.component';
-import { ValidationFormsDirectives } from 'ideablade-validation/angular';
+import { ValidationFormsDirectives, injectErrorVisibility } from 'ideablade-validation/angular';
 
 import { FieldErrorsDirective } from '../../core/validation/field-errors.directive';
 
@@ -38,6 +41,7 @@ import { FieldErrorsDirective } from '../../core/validation/field-errors.directi
     FormsModule,
     ButtonDirective,
     InputNumberModule,
+    MessageModule,
   ],
   templateUrl: './resource-rates.component.html',
   styleUrl: './resource-rates.component.css',
@@ -65,6 +69,22 @@ export class ResourceRatesComponent {
 
     return [...rates].sort((a, b) => (a.rateType?.sequence ?? 0) - (b.rateType?.sequence ?? 0));
   });
+
+  /**
+   * The resource's broken rules of the validation metadata's `rates` group, "one rate per type",
+   * shown above the rows: see the phone list's `ruleErrors`.
+   */
+  readonly ruleErrors = computed(() => {
+    const resource = this.staffingResource();
+    const errors = (this.validationResult()?.validationErrors ?? []).filter(
+      (error) => error.model === resource && error.group === 'rates',
+    );
+    return this.visibility.shown(resource, errors);
+  });
+
+  private readonly visibility = injectErrorVisibility();
+
+  private readonly validationResult = toSignal(inject(ValidationService).validateEntityStore());
 
   /** Port of `StaffingResourceRatesViewModel.Add`. */
   async add(): Promise<void> {
