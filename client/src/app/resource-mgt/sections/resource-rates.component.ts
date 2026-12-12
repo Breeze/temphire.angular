@@ -7,6 +7,7 @@ import { MessageModule } from '@openng/optimus-ui/message';
 import { ValidationService } from 'ideablade-validation';
 
 import { Rate, RateType, StaffingResource } from '../../core/model';
+import { inSavedOrder } from '../../core/saved-order';
 import { AppDialogService } from '../../core/services/dialog.service';
 import { ResourceMgtUnitOfWork } from '../../core/services/resource-mgt-unit-of-work';
 import { ItemSelectorComponent, ItemSelectorData } from '../item-selector.component';
@@ -55,9 +56,9 @@ export class ResourceRatesComponent {
 
   /**
    * Port of the `RatesSorted` property.  Breeze navigation collections come back in whatever order
-   * the server sent them, so the sort has to happen here just as it did in the view model.
-   */
-  /**
+   * the server sent them, so the sort has to happen here just as it did in the view model.  A new
+   * rate stays last until it is saved, like a new skill.
+   *
    * The rows to show.  Breeze changes `staffingResource.rates` in place, which nothing reactive sees, and
    * an add finishes after the type dialog closes - outside any event in this component - so with
    * OnPush change detection the view would not re-render.  Reading the unit of work's `changes`
@@ -65,9 +66,12 @@ export class ResourceRatesComponent {
    */
   readonly sortedRates = computed<Rate[]>(() => {
     this.unitOfWork().changes();
-    const rates = this.staffingResource().rates ?? [];
-
-    return [...rates].sort((a, b) => (a.rateType?.sequence ?? 0) - (b.rateType?.sequence ?? 0));
+    return inSavedOrder(
+      this.staffingResource().rates ?? [],
+      'rateType',
+      (a, b) => (a?.sequence ?? 0) - (b?.sequence ?? 0),
+      'last',
+    );
   });
 
   /**
