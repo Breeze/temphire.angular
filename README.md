@@ -497,7 +497,7 @@ The rest of the WPF-era dependencies did not need replacing so much as *deleting
 | Original | Replacement | Why |
 |---|---|---|
 | Caliburn.Micro (MVVM, conventions, `IEventAggregator`) | Angular components and signals | Angular already is an MVVM framework.  The event aggregator stays (`EventAggregator`), its messages become signals (`lastSave`, `lastLogout`) that whoever cares reads; a unit of work's own changes are a signal on it (`UnitOfWork.changes`) |
-| Punch (`IUnitOfWorkManager`, `IRepository`, `IFactory`, `IDialogManager`, `IBusyWatcher`, `INavigator`) | Hand-ported into `core/services` | These are ~250 lines of pattern, and porting them keeps the app's architecture recognisable. Navigation becomes the Angular router |
+| Punch (`IUnitOfWorkManager`, `IRepository`, `IDialogManager`, `IBusyWatcher`, `INavigator`) | Hand-ported into `core/services` | These are ~250 lines of pattern, and porting them keeps the app's architecture recognisable. Navigation becomes the Angular router |
 | MEF (`[Export]`, `[ImportMany]`) | Angular DI + explicit lists | Angular DI covers the singleton/scoped cases; the two places MEF was used for *discovery* (workspaces, detail sections) are now explicit lists, called out in the code |
 | Xceed WPF Toolkit `BusyIndicator` | `BusyService` + `p-progressSpinner` | |
 | `System.Windows.Interactivity` behaviours | Native DOM behaviour / directives | `SelectAllOnFocusBehavior`, `InitialFocusBehavior` etc. are one-liners in HTML |

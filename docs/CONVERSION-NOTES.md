@@ -115,7 +115,7 @@ Punch was first called Cocktail, and its code still uses that name: the types be
 | `IRepository<T>` | `repository.ts` | Punch filtered with LINQ expressions; `where` and `whereInCache` take a `Criteria<T>`, a plain object such as `{ lastName: { startsWith: 'S' } }` that the compiler checks against `T`, and `all` takes a checked `OrderBy<T>`.  It is Breeze's object form, imported as a type only, so callers never build a Breeze `Predicate` and the same object filters the server and the cache |
 | `StaffingResourceRepository` | `staffing-resource-repository.ts` | A subclass of the generic repository whose `withId` loads a resource with all of its children, as the original's `GetKeyQuery` included its addresses and phone numbers. Every caller gets a complete resource |
 | `IStaffingResourceSearchService` / `StaffingResourceSearchService` | `staffing-resource-search-service.ts`, the unit of work's `search` | `simple(text)`; the predicate now lives on the server |
-| `IFactory<T>` / `StaffingResourceFactory` | `EntityFactory` in `unit-of-work.ts`; `createFactory(StaffingResource)` in `resource-mgt-unit-of-work.ts` | The original factory also added a default address and phone number; a new resource now starts without them, so the generic factory is all it needs |
+| `IFactory<T>` / `StaffingResourceFactory` | `StaffingResourceRepository.create()` | The original factory also added a default address and phone number; a new resource now starts without them, so it is a single entity and its repository creates it. A factory is for creating several entities together; the generic `Repository` has no `create`, so the lookups don't offer one |
 | `IDialogManager`, `DialogResult`, `DialogButtons` | `dialog.service.ts` + `core/dialogs/message-box.component.ts` | Every dialog returns what the user chose: a message box its button's `DialogResult` (closing it counts as its cancel answer), a component dialog its result or `undefined`. The first port kept Punch's shape, where cancelling rejected the task with `TaskCanceledException`, as a thrown `DialogCancelledError`; every caller then needed a try/catch, and real failures were reported by hand. Cancelling is an answer, not an error. Optimus UI's two-button `p-confirmDialog` cannot express Yes/No/Cancel, so the buttons are data |
 | `IBusyWatcher` / `Busy.GetTicket()` | `busy.service.ts` — `await busy.run(promise)` | |
 | `IToolbarManager`, `ToolbarAction`, `ToolbarGroup` | `toolbar.service.ts` | `CanExecute` was found by reflecting for a `Can<Method>` property; it is now an explicit `canExecute` thunk reading signals |
@@ -343,8 +343,8 @@ Everything below is a conscious departure from the original.
   the shared caches, reloading the search list - comes from the saved event, so a new workspace's
   manager does it with no code of its own.
 - **Never reach for the `EntityManager`.** Components and services work with data only through
-  the unit of work: its repositories (queries and loads), factories (new entities), services
-  (searches and other queries) and `commit()` / `rollback()`, and the validation entity store.
+  the unit of work: its repositories (queries, loads, and new entities where a screen
+  creates them), services (searches and other queries) and `commit()` / `rollback()`, and the validation entity store.
   The manager is the unit of work's own (`protected`), created by `EntityManagerProvider`.  If a
   screen needs something none of them offers, add it to the unit of work as one of those parts;
   don't expose the manager.  The conversion had an `entityManager` getter on
