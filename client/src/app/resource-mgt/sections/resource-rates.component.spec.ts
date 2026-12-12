@@ -19,20 +19,16 @@ import { ResourceRatesComponent } from './resource-rates.component';
  * this also checks that using the read-only field never writes to the rate.
  */
 describe('ResourceRatesComponent', () => {
-  async function setUp(readOnly: boolean) {
+  function newManager() {
     const metadataStore = new MetadataStore();
     metadataStore.importMetadata(metadata);
-    const manager = new EntityManager({
+    return new EntityManager({
       dataService: new DataService({ serviceName: 'api/resourcemgt', hasServerMetadata: false }),
       metadataStore,
     });
-    const rate = manager.createEntity('Rate', {
-      id: crypto.randomUUID(),
-      staffingResourceId: crypto.randomUUID(),
-      amount: 1100.5,
-    }) as unknown as Rate;
-    rate.entityAspect.setUnchanged();
+  }
 
+  async function render(rates: Rate[], readOnly: boolean) {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -42,10 +38,22 @@ describe('ResourceRatesComponent', () => {
     });
 
     const fixture = TestBed.createComponent(ResourceRatesComponent);
-    fixture.componentRef.setInput('staffingResource', { rates: [rate] } as unknown as StaffingResource);
+    fixture.componentRef.setInput('staffingResource', { rates } as unknown as StaffingResource);
     fixture.componentRef.setInput('readOnly', readOnly);
     fixture.componentRef.setInput('unitOfWork', { changes: signal(0) } as unknown as ResourceMgtUnitOfWork);
     await fixture.whenStable();
+    return fixture;
+  }
+
+  async function setUp(readOnly: boolean) {
+    const rate = newManager().createEntity('Rate', {
+      id: crypto.randomUUID(),
+      staffingResourceId: crypto.randomUUID(),
+      amount: 1100.5,
+    }) as unknown as Rate;
+    rate.entityAspect.setUnchanged();
+
+    const fixture = await render([rate], readOnly);
     return { fixture, rate, input: fixture.nativeElement.querySelector('input') as HTMLInputElement };
   }
 
@@ -123,5 +131,28 @@ describe('ResourceRatesComponent', () => {
 
     second.setProperty('rateTypeId', crypto.randomUUID());
     expect(await messages()).toEqual([]);
+  });
+
+  it('lists rates by type, with a new one last until it is saved', async () => {
+    const manager = newManager();
+    const rate = (displayName: string, sequence: number) => {
+      const type = manager.createEntity('RateType', { id: crypto.randomUUID(), displayName, sequence });
+      return manager.createEntity('Rate', {
+        id: crypto.randomUUID(),
+        staffingResourceId: crypto.randomUUID(),
+        rateTypeId: type.getProperty('id'),
+        amount: 10,
+      }) as unknown as Rate;
+    };
+    const perWeek = rate('Per Week', 3);
+    const perHour = rate('Per Hour', 1);
+    perWeek.entityAspect.setUnchanged();
+    perHour.entityAspect.setUnchanged();
+    const rates = [perWeek, perHour, rate('Per Day', 2)];
+
+    const fixture = await render(rates, false);
+
+    const types = [...fixture.nativeElement.querySelectorAll('.rates__type')].map((e: Element) => e.textContent);
+    expect(types).toEqual(['Per Hour', 'Per Week', 'Per Day']);
   });
 });
