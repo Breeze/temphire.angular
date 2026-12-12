@@ -320,10 +320,10 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
 
     await this.run(async () => {
       // A brand new resource gets its own sandbox from the start, registered under its id once the
-      // factory has generated one - exactly what `StaffingResourceDetailViewModel.LoadDataAsync`
+      // repository has generated one - exactly what `StaffingResourceDetailViewModel.LoadDataAsync`
       // did with `_unitOfWorkManager.Create()` followed by `Add(staffingResource.Id, ...)`.
       const unitOfWork = this.unitOfWorkManager.create();
-      const resource = await unitOfWork.staffingResourceFactory.create({
+      const resource = unitOfWork.staffingResources.create({
         firstName: name.firstName,
         middleName: name.middleName,
         lastName: name.lastName,

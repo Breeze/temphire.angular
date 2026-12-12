@@ -1,4 +1,5 @@
 import { EntityManager, EntityQuery } from 'breeze-client';
+import type { InitialValues } from 'breeze-client';
 
 import { StaffingResource } from '../model';
 import { Key, Repository, WithIdOptions } from './repository';
@@ -48,5 +49,18 @@ export class StaffingResourceRepository extends Repository<StaffingResource> {
     const results = await this.executeQuery(query);
 
     return results[0] ?? null;
+  }
+
+  /**
+   * A new resource, unsaved, with its id generated.  `values` is checked against the class.
+   *
+   * Port of `DomainServices/Factories/StaffingResourceFactory.cs`.  The original also gave a new
+   * resource a default (primary) address and phone number, so that the "must have at least one of
+   * each" rule was satisfied the moment the entity existed, and creating several entities was a
+   * factory's work.  Here the resource is created alone: the rule is in the validation metadata, so
+   * the resource breaks it, and nothing is saved, until the user adds an address and a phone number.
+   */
+  create(values: InitialValues<StaffingResource>): StaffingResource {
+    return this.manager.createEntity(StaffingResource, values);
   }
 }

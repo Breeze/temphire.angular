@@ -7,7 +7,6 @@ import {
   Rate,
   RateType,
   Skill,
-  StaffingResource,
   State,
   WorkExperienceItem,
 } from '../model';
@@ -15,7 +14,7 @@ import { EntityManagerProvider } from './entity-manager-provider';
 import { Repository } from './repository';
 import { StaffingResourceRepository } from './staffing-resource-repository';
 import { StaffingResourceSearchService } from './staffing-resource-search-service';
-import { EntityFactory, UnitOfWork } from './unit-of-work';
+import { UnitOfWork } from './unit-of-work';
 
 /**
  * Port of `DomainServices/IResourceMgtUnitOfWork.cs` + `ResourceMgtUnitOfWork.cs`.
@@ -28,7 +27,7 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
   /**
    * Its `withId` loads a resource with all of its children: what the detail screens expect of any
    * resource they show.  View mode reads the shared unit of work's cache first; a sandbox passes
-   * `cacheFirst: false` to load the resource from the server.
+   * `cacheFirst: false` to load the resource from the server.  Its `create` starts a new one.
    */
   readonly staffingResources: StaffingResourceRepository;
   readonly addresses: Repository<Address>;
@@ -41,15 +40,6 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
   readonly phoneNumberTypes: Repository<PhoneNumberType>;
   readonly rateTypes: Repository<RateType>;
   readonly states: Repository<State>;
-
-  /**
-   * Port of `DomainServices/Factories/StaffingResourceFactory.cs`, now the generic factory.  The
-   * original pre-populated a new resource with a default (primary) address and phone number, so that
-   * the "must have at least one of each" rule was satisfied the moment the entity existed.  Here the
-   * resource is created alone: the rule is in the validation metadata, so the resource breaks it, and
-   * nothing is saved, until the user adds an address and a phone number.
-   */
-  readonly staffingResourceFactory: EntityFactory<StaffingResource>;
 
   /** Port of `IResourceMgtUnitOfWork.Search`: the search pane's query. */
   readonly search: StaffingResourceSearchService;
@@ -69,8 +59,6 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
     this.phoneNumberTypes = this.createRepository(PhoneNumberType, true);
     this.rateTypes = this.createRepository(RateType, true);
     this.states = this.createRepository(State, true);
-
-    this.staffingResourceFactory = this.createFactory(StaffingResource);
 
     this.search = new StaffingResourceSearchService(this.manager);
   }

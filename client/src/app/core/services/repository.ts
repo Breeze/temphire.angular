@@ -100,6 +100,11 @@ export interface WithIdOptions {
  * `EntityQuery<StaffingResource>`, `QueryResult<StaffingResource>` - and the resource to query
  * ("StaffingResources") comes from the entity type's `defaultResourceName` in the metadata, which
  * matches the action names on the workspace's controller (`ResourceMgtController`).
+ *
+ * There is no `create` here: a repository of entities the client only reads, such as a lookup,
+ * must not look as if it could add some.  A subclass has one where the client creates its entities
+ * (`StaffingResourceRepository`); a resource's children are created by the resource
+ * (`addAddress`).  Creating several entities together would be a factory on the unit of work.
  */
 export class Repository<T extends Entity, K extends KeyProperty<T> = DefaultKeyProperty<T>> {
   protected readonly defaultFetchStrategy: FetchStrategy;

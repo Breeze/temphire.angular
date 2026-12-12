@@ -76,6 +76,17 @@ describe('StaffingResourceRepository and StaffingResourceSearchService', () => {
     expect(await new StaffingResourceRepository(manager).withId('missing')).toBeNull();
   });
 
+  it('creates a resource on its own, with an id, to be saved', () => {
+    const { manager } = setUp();
+
+    const resource = new StaffingResourceRepository(manager).create({ firstName: 'Ann' });
+
+    expect(resource.id).toBeTruthy();
+    expect(resource.firstName).toBe('Ann');
+    expect(resource.entityAspect.entityState).toBe(EntityState.Added);
+    expect(manager.getChanges()).toEqual([resource]);
+  });
+
   it('searches the list items with the text as a parameter', async () => {
     const { manager, queries } = setUp([{ id: 'id-1' }]);
 
