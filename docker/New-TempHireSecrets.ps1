@@ -67,7 +67,7 @@ if ((Test-Path $sqlEnv) -ne (Test-Path $appEnv)) {
 }
 if (-not (Test-Path $appEnv)) {
     $sa = New-Password
-    $database = "Server=sql;User Id=sa;Password=$sa;TrustServerCertificate=True;MultipleActiveResultSets=True"
+    $database = "Server=sql;User Id=sa;Password=$sa;TrustServerCertificate=True"
     $oauth = New-Password
     @(
         "# TempHire in Docker, the sql container; created by docker/New-TempHireSecrets.ps1."
