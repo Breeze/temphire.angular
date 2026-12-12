@@ -40,6 +40,7 @@ describe('ResourceSummaryComponent', () => {
       firstName: 'Steven',
       lastName: 'Buchanan',
       summary: 'A summary.',
+      hireDate: new Date('2025-02-02T00:00:00'),
     }) as Entity & { firstName: string; middleName: string; lastName: string };
     Object.defineProperty(resource, 'fullName', {
       get: () => [resource.firstName, resource.middleName, resource.lastName].filter(Boolean).join(' '),
@@ -81,5 +82,32 @@ describe('ResourceSummaryComponent', () => {
 
     expect(text('.summary__name')).toBe('Stephen J Ward');
     expect(text('.summary__avatar')).toBe('SW');
+  });
+
+  /**
+   * While viewing, the dates are read-only, not disabled, so they stay as readable as the text boxes.
+   * The date picker has no single switch for that: the calendar and the clear icon go separately.
+   */
+  it('shows a date without letting the user change it while viewing', async () => {
+    const { fixture } = setUp();
+    fixture.componentRef.setInput('readOnly', true);
+    await fixture.whenStable();
+    const picker = fixture.nativeElement.querySelector('p-datepicker[name="hireDate"]') as HTMLElement;
+    const input = picker.querySelector('input') as HTMLInputElement;
+    expect(input.value).toBe('02/02/2025');
+    expect(input.disabled).toBe(false);
+    expect(input.readOnly).toBe(true);
+
+    input.focus();
+    input.click();
+    await fixture.whenStable();
+
+    expect(document.querySelector('.p-datepicker-panel')).toBeNull();
+    expect(picker.querySelector('button, svg')).toBeNull();
+
+    fixture.componentRef.setInput('readOnly', false);
+    await fixture.whenStable();
+    expect(input.readOnly).toBe(false);
+    expect(picker.querySelector('button')).not.toBeNull();
   });
 });

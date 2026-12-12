@@ -177,4 +177,23 @@ describe('ResourceAddressComponent', () => {
 
     expect(city()).toBe('Spokane');
   });
+
+  /** While viewing, the state is read-only, not disabled, so it stays as readable as the text boxes. */
+  it('shows the state without letting the user change it while viewing', async () => {
+    const { fixture, address } = setUp();
+    address.stateId = washington.id;
+    fixture.componentRef.setInput('readOnly', true);
+    await fixture.whenStable();
+    const select = fixture.nativeElement.querySelector('p-select') as HTMLElement;
+    const combobox = select.querySelector('[role="combobox"]') as HTMLElement;
+    expect(combobox.textContent?.trim()).toBe('Washington');
+    expect(select.classList).not.toContain('p-disabled');
+
+    select.click();
+    combobox.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(combobox.getAttribute('aria-expanded')).toBe('false');
+    expect(address.stateId).toBe(washington.id);
+  });
 });

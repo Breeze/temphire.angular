@@ -96,6 +96,11 @@
   font-weight: 600;
 }
 
+/* The same width with the calendar button (editing) and without it (viewing), so nothing moves. */
+.summary__date p-datepicker {
+  width: 14rem;
+}
+
 .summary__text {
   width: 100%;
   resize: vertical;
