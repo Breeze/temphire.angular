@@ -11,19 +11,16 @@ import {
 } from 'breeze-client';
 
 import { EntityManagerProvider } from './entity-manager-provider';
-import { EntityCtor, IRepository, Repository } from './repository';
-
-/** Port of Punch's `IFactory<T>`. */
-export interface IEntityFactory<T extends Entity> {
-  create(config?: InitialValues<T>): Promise<T>;
-}
+import { EntityCtor, Repository } from './repository';
 
 /**
+ * Port of Punch's `IFactory<T>`.
+ *
  * Creates entities from a generated class.  `createEntity(ctor, values)` returns a `T` and checks
  * `values` against the class, so a misspelt property is a compile error rather than a value Breeze
  * silently ignores.
  */
-export class EntityFactory<T extends Entity> implements IEntityFactory<T> {
+export class EntityFactory<T extends Entity> {
   constructor(
     protected readonly entityCtor: EntityCtor<T>,
     protected readonly manager: EntityManager,
@@ -134,11 +131,11 @@ export class UnitOfWork {
   protected createRepository<T extends Entity>(
     entityCtor: EntityCtor<T>,
     isCached = false,
-  ): IRepository<T> {
+  ): Repository<T> {
     return new Repository(this.manager, entityCtor, isCached);
   }
 
-  protected createFactory<T extends Entity>(entityCtor: EntityCtor<T>): IEntityFactory<T> {
+  protected createFactory<T extends Entity>(entityCtor: EntityCtor<T>): EntityFactory<T> {
     return new EntityFactory(entityCtor, this.manager);
   }
 }

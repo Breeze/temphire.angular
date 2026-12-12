@@ -12,10 +12,10 @@ import {
   WorkExperienceItem,
 } from '../model';
 import { EntityManagerProvider } from './entity-manager-provider';
-import { IRepository } from './repository';
+import { Repository } from './repository';
 import { StaffingResourceRepository } from './staffing-resource-repository';
 import { StaffingResourceSearchService } from './staffing-resource-search-service';
-import { IEntityFactory, UnitOfWork } from './unit-of-work';
+import { EntityFactory, UnitOfWork } from './unit-of-work';
 
 /**
  * Port of `DomainServices/IResourceMgtUnitOfWork.cs` + `ResourceMgtUnitOfWork.cs`.
@@ -31,16 +31,16 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
    * `cacheFirst: false` to load the resource from the server.
    */
   readonly staffingResources: StaffingResourceRepository;
-  readonly addresses: IRepository<Address>;
-  readonly phoneNumbers: IRepository<PhoneNumber>;
-  readonly rates: IRepository<Rate>;
-  readonly skills: IRepository<Skill>;
-  readonly workExperienceItems: IRepository<WorkExperienceItem>;
+  readonly addresses: Repository<Address>;
+  readonly phoneNumbers: Repository<PhoneNumber>;
+  readonly rates: Repository<Rate>;
+  readonly skills: Repository<Skill>;
+  readonly workExperienceItems: Repository<WorkExperienceItem>;
 
-  readonly addressTypes: IRepository<AddressType>;
-  readonly phoneNumberTypes: IRepository<PhoneNumberType>;
-  readonly rateTypes: IRepository<RateType>;
-  readonly states: IRepository<State>;
+  readonly addressTypes: Repository<AddressType>;
+  readonly phoneNumberTypes: Repository<PhoneNumberType>;
+  readonly rateTypes: Repository<RateType>;
+  readonly states: Repository<State>;
 
   /**
    * Port of `DomainServices/Factories/StaffingResourceFactory.cs`, now the generic factory.  The
@@ -49,7 +49,7 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
    * resource is created alone: the rule is in the validation metadata, so the resource breaks it, and
    * nothing is saved, until the user adds an address and a phone number.
    */
-  readonly staffingResourceFactory: IEntityFactory<StaffingResource>;
+  readonly staffingResourceFactory: EntityFactory<StaffingResource>;
 
   /** Port of `IResourceMgtUnitOfWork.Search`: the search pane's query. */
   readonly search: StaffingResourceSearchService;
