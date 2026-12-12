@@ -19,7 +19,8 @@ export const expressionFunctions = {
     // to puzzle out.  Uniqueness within a collection is a common kind of rule, but the library
     // has no function for it (its `unique` validator compares a property with every entity of the
     // type in the store); this shows how an app adds its own.
-    isUnique: (source: unknown[], selector?: (item: unknown) => unknown) =>
+    // <T> tells the validation editor what the selector gets, so it can offer its properties.
+    isUnique: <T>(source: T[], selector?: (item: T) => unknown) =>
       source
         .map(selector || ((item) => item))
         .every((value, index, array) => array.indexOf(value) === index),
