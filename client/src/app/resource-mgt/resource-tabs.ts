@@ -52,6 +52,7 @@ export const TAB_OF_ENTITY_TYPE: Readonly<Record<string, ResourceTab | null>> = 
 export const RESOURCE_RULE_GROUPS_ON_TABS: Readonly<Record<string, ResourceTab>> = {
   addresses: 'contact',
   phoneNumbers: 'contact',
+  rates: 'rates',
 };
 
 /** The tab that shows `error`, or `null` when it is shown above the tabs. */

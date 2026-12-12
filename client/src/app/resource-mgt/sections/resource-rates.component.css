@@ -4,8 +4,9 @@
   gap: 0.5rem;
 }
 
-/* The Add button: its own width, not the whole row. */
-.rates > button {
+/* The Add button and the messages: their own width, not the whole row. */
+.rates > button,
+.rates > p-message {
   align-self: flex-start;
 }
 
