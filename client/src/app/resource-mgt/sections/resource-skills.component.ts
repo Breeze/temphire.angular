@@ -1,12 +1,15 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { MessageModule } from '@openng/optimus-ui/message';
+import { ValidationService } from 'ideablade-validation';
 
 import { Skill, StaffingResource } from '../../core/model';
 import { inSavedOrder } from '../../core/saved-order';
 import { ResourceMgtUnitOfWork } from '../../core/services/resource-mgt-unit-of-work';
-import { ValidationFormsDirectives } from 'ideablade-validation/angular';
+import { ValidationFormsDirectives, injectErrorVisibility } from 'ideablade-validation/angular';
 
 import { FieldErrorsDirective } from '../../core/validation/field-errors.directive';
 
@@ -35,6 +38,7 @@ import { FieldErrorsDirective } from '../../core/validation/field-errors.directi
     FormsModule,
     ButtonDirective,
     InputTextModule,
+    MessageModule,
   ],
   templateUrl: './resource-skills.component.html',
   styleUrl: './resource-skills.component.css',
@@ -61,6 +65,22 @@ export class ResourceSkillsComponent {
       'last',
     );
   });
+
+  /**
+   * The resource's broken rules of the validation metadata's `skills` group, "each skill only
+   * once", shown above the rows: see the phone list's `ruleErrors`.
+   */
+  readonly ruleErrors = computed(() => {
+    const resource = this.staffingResource();
+    const errors = (this.validationResult()?.validationErrors ?? []).filter(
+      (error) => error.model === resource && error.group === 'skills',
+    );
+    return this.visibility.shown(resource, errors);
+  });
+
+  private readonly visibility = injectErrorVisibility();
+
+  private readonly validationResult = toSignal(inject(ValidationService).validateEntityStore());
 
   /** Port of `StaffingResourceSkillsViewModel.Add`. */
   add(): void {
