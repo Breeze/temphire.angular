@@ -80,7 +80,7 @@ export interface WithIdOptions {
  * are answered from the manager's cache, which was seeded by `EntityManagerProvider`, so they never
  * hit the network.
  *
- * Punch filtered with LINQ expressions; here a filter is a `Criteria<T>` object, so the interface
+ * Punch filtered with LINQ expressions; here a filter is a `Criteria<T>` object, so the repository
  * doesn't hand Breeze types to its callers.  Likewise `withId` takes a `Key<T, K>`, the key's value
  * typed from `T`.  `K` names the key property, or the properties of a composite key, and defaults to
  * `id`, the key of every TempHire entity.  A type without an `id` must name its key, or `withId`
@@ -94,26 +94,14 @@ export interface WithIdOptions {
  *
  * `withId` reads the cache first unless told `{ cacheFirst: false }`; a repository that overrides
  * it decides what it loads, but takes the same option with the same default.
- */
-export interface IRepository<T extends Entity, K extends KeyProperty<T> = DefaultKeyProperty<T>> {
-  withId(key: Key<T, K>, options?: WithIdOptions): Promise<T | null>;
-  where(criteria: Criteria<T>): Promise<T[]>;
-  whereInCache(criteria: Criteria<T>): T[];
-  all(orderBy?: OrderBy<T>): Promise<T[]>;
-  allInCache(orderBy?: OrderBy<T>): T[];
-}
-
-/**
+ *
  * A repository is keyed on a generated entity class rather than on a type name and a resource
  * name.  Passing the class to `EntityQuery.from` and `fetchEntityByKey` is what makes them typed -
  * `EntityQuery<StaffingResource>`, `QueryResult<StaffingResource>` - and the resource to query
  * ("StaffingResources") comes from the entity type's `defaultResourceName` in the metadata, which
  * matches the action names on the workspace's controller (`ResourceMgtController`).
  */
-export class Repository<
-  T extends Entity,
-  K extends KeyProperty<T> = DefaultKeyProperty<T>,
-> implements IRepository<T, K> {
+export class Repository<T extends Entity, K extends KeyProperty<T> = DefaultKeyProperty<T>> {
   protected readonly defaultFetchStrategy: FetchStrategy;
 
   constructor(
