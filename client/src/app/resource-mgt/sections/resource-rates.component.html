@@ -1,14 +1,17 @@
-<div class="rates">
-  <div class="rates__header">
-    <h3 class="temphire-section-heading">Rates:</h3>
+<h3 class="temphire-section-heading">Rates:</h3>
 
-    @if (!readOnly()) {
-      <button pButton type="button" size="small" [outlined]="true" (click)="add()">
-        <i class="pi pi-plus"></i>
-        Add
-      </button>
-    }
-  </div>
+<div class="rates">
+  <button
+    pButton
+    type="button"
+    size="small"
+    [outlined]="true"
+    [disabled]="readOnly()"
+    (click)="add()"
+  >
+    <i class="pi pi-plus"></i>
+    Add
+  </button>
 
   @if (!sortedRates().length) {
     <p class="rates__empty">No rates found. Please add a rate by clicking the 'Add' button.</p>
@@ -18,25 +21,20 @@
         <div class="rates__row" ngForm [validationModel]="rate">
           <span class="rates__type">{{ rate.rateType?.displayName }}</span>
 
-          @if (readOnly()) {
-            <span class="rates__amount rates__amount--text">
-              {{ rate.amount | currency: 'USD' : 'symbol' : '1.2-2' }}
-            </span>
-          } @else {
-            <p-inputnumber
-              class="rates__amount"
-              name="amount"
-              [(ngModel)]="rate.amount"
-              #amount="fieldErrors"
-              [invalid]="amount.invalid()"
-              mode="currency"
-              currency="USD"
-              locale="en-US"
-              [minFractionDigits]="2"
-              [maxFractionDigits]="2"
-              inputStyleClass="rates__amount-input"
-            />
-          }
+          <p-inputnumber
+            class="rates__amount"
+            name="amount"
+            [(ngModel)]="rate.amount"
+            #amount="fieldErrors"
+            [readonly]="readOnly()"
+            [invalid]="amount.invalid()"
+            mode="currency"
+            currency="USD"
+            locale="en-US"
+            [minFractionDigits]="2"
+            [maxFractionDigits]="2"
+            inputStyleClass="rates__amount-input"
+          />
 
           <button
             pButton

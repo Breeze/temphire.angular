@@ -4,14 +4,9 @@
   gap: 0.5rem;
 }
 
-.work__header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.work__header .temphire-section-heading {
-  margin: 0;
+/* The Add button: its own width, not the whole row. */
+.work > button {
+  align-self: flex-start;
 }
 
 .work__empty {

@@ -4,14 +4,9 @@
   gap: 0.5rem;
 }
 
-.rates__header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.rates__header .temphire-section-heading {
-  margin: 0;
+/* The Add button: its own width, not the whole row. */
+.rates > button {
+  align-self: flex-start;
 }
 
 .rates__empty {
@@ -40,11 +35,6 @@
 
 .rates__amount {
   width: 8rem;
-}
-
-.rates__amount--text {
-  display: inline-block;
-  text-align: right;
 }
 
 :host ::ng-deep .rates__amount-input {
