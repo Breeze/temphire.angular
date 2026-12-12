@@ -60,7 +60,7 @@
         optionValue="id"
         optionLabel="name"
         name="stateId"
-        [disabled]="readOnly()"
+        [readonly]="readOnly()"
         [(ngModel)]="address.stateId"
         #stateId="fieldErrors"
         [invalid]="stateId.invalid()"
