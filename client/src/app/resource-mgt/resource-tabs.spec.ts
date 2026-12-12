@@ -65,6 +65,7 @@ describe('resource tabs', () => {
     expect(tabOf(error('Skill'))).toBe('skills');
     expect(tabOf(error('StaffingResource', 'PHONE_NUMBER_REQUIRED', 'phoneNumbers'))).toBe('contact');
     expect(tabOf(error('StaffingResource', 'RATE_TYPES_DIFFERENT', 'rates'))).toBe('rates');
+    expect(tabOf(error('StaffingResource', 'SKILLS_DIFFERENT', 'skills'))).toBe('skills');
     expect(tabOf(error('StaffingResource', 'ADULT_WHEN_HIRED'))).toBeNull();
     expect(tabOf(error('StaffingResource', 'required_firstName'))).toBeNull();
     // A rule nobody has listed by id, in a group that is placed.

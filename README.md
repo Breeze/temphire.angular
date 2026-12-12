@@ -560,7 +560,7 @@ The validation rules are written once, on the server, in two places:
   job (work experience) starts on or after the date of birth, isn't in the future, and ends after
   it starts or not at all (the current job, To left empty); and a staffing resource has at least
   one address and one phone number, at most one address, one phone number and one rate of each
-  type, has a date of birth once it has a hire date, and is at least 18 years old when hired.  That a date is a date is Breeze's own check, from the data types.  These use
+  type, no skill twice (whatever its case), has a date of birth once it has a hire date, and is at least 18 years old when hired.  That a date is a date is Breeze's own check, from the data types.  These use
   [IdeaBlade.Validation / `ideablade-validation`](https://github.com/Breeze/ideablade-validation),
   which reads the same metadata on both sides.
 
@@ -629,14 +629,14 @@ The forms add no rules of their own; they show the verdict:
   describes the rules.
 - **Rules about a whole entity**, such as "at least one address", have no field.  Validating the
   whole unit of work keeps them current - deleting a resource's last address breaks the resource's
-  rule without changing the resource - and the address, phone and rate lists show them from the same
+  rule without changing the resource - and the address, phone, rate and skill lists show them from the same
   result, through `injectErrorVisibility()`, so they follow the same rules: a new resource's
   messages show on a save attempt, or when the user deletes the last address or phone number.  A
   new resource starts without an address or a phone number, and the last one of each can be
   deleted, so the rule is the user's to satisfy.
 - **Rule groups pick out the errors a list shows.**  The resource's address rules, "at least one
   address" and "one address per type", are in the metadata's `addresses` group, and its phone
-  number rules in `phoneNumbers`; "one rate per type" is in `rates`.  Each list shows the
+  number rules in `phoneNumbers`; "one rate per type" is in `rates`, and "each skill only once" in `skills`.  Each list shows the
   resource's errors of its group (`error.group`) above its rows.  "One per type" is a rule on the
   resource over its own addresses, not the library's `unique` validator on the address type:
   `unique` compares a value with every entity of the type, and a type is only unique within a

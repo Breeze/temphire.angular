@@ -13,6 +13,10 @@
     Add
   </button>
 
+  @for (error of ruleErrors(); track error.key) {
+    <p-message severity="error" size="small">{{ error.errorMessage }}</p-message>
+  }
+
   @if (!sortedSkills().length) {
     <p class="skills__empty">
       No skills found. Please add a skill by clicking the 'Add' button.

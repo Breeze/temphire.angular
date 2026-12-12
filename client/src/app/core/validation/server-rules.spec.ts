@@ -223,6 +223,32 @@ describe('the server validation rules on the client', () => {
     });
   });
 
+  it('wants each skill only once, whatever its case or the spaces around it, in the skills group', () => {
+    const { service, manager, resource, addAddress, addPhoneNumber } = setUp();
+    addAddress();
+    addPhoneNumber();
+    const addSkill = (staffingResourceId: string, description?: string) =>
+      manager.createEntity('Skill', { id: crypto.randomUUID(), staffingResourceId, description });
+    const errors = () =>
+      service.validateModelSync(resource, 'StaffingResource').map((e) => [e.id, e.group, e.errorMessage]);
+    const twice = [['SKILLS_DIFFERENT', 'skills', 'A staffing resource must have each skill only once']];
+
+    addSkill(resource.id, 'SQL');
+    const second = addSkill(resource.id, 'SQL');
+    expect(errors()).toEqual(twice);
+    second.setProperty('description', ' sql ');
+    expect(errors()).toEqual(twice);
+    second.setProperty('description', 'SQL Server');
+    expect(errors()).toEqual([]);
+
+    // New skills, still empty, are not the same skill; nor is another resource's skill a second one.
+    addSkill(resource.id);
+    addSkill(resource.id);
+    const other = manager.createEntity('StaffingResource', { id: crypto.randomUUID() }) as Entity & { id: string };
+    addSkill(other.id, 'SQL');
+    expect(errors()).toEqual([]);
+  });
+
   it('has Breeze check a property rule, named by Breeze display name', () => {
     const { addAddress } = setUp();
     const address = addAddress({ stateId: EMPTY_GUID });
