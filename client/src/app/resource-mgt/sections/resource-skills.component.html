@@ -1,14 +1,17 @@
-<div class="skills">
-  <div class="skills__header">
-    <h3 class="temphire-section-heading">Skills:</h3>
+<h3 class="temphire-section-heading">Skills:</h3>
 
-    @if (!readOnly()) {
-      <button pButton type="button" size="small" [outlined]="true" (click)="add()">
-        <i class="pi pi-plus"></i>
-        Add
-      </button>
-    }
-  </div>
+<div class="skills">
+  <button
+    pButton
+    type="button"
+    size="small"
+    [outlined]="true"
+    [disabled]="readOnly()"
+    (click)="add()"
+  >
+    <i class="pi pi-plus"></i>
+    Add
+  </button>
 
   @if (!sortedSkills().length) {
     <p class="skills__empty">

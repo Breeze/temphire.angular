@@ -1,14 +1,17 @@
-<div class="work">
-  <div class="work__header">
-    <h3 class="temphire-section-heading">Work Experience:</h3>
+<h3 class="temphire-section-heading">Work Experience:</h3>
 
-    @if (!readOnly()) {
-      <button pButton type="button" size="small" [outlined]="true" (click)="add()">
-        <i class="pi pi-plus"></i>
-        Add
-      </button>
-    }
-  </div>
+<div class="work">
+  <button
+    pButton
+    type="button"
+    size="small"
+    [outlined]="true"
+    [disabled]="readOnly()"
+    (click)="add()"
+  >
+    <i class="pi pi-plus"></i>
+    Add
+  </button>
 
   @if (!sortedWorkExperience().length) {
     <p class="work__empty">
