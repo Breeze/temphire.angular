@@ -15,8 +15,11 @@ services:
       - ${TEMPHIRE_DOCKER_SECRETS:-~/.temphire/docker}/sql.env
     volumes:
       - sqldata:/var/opt/mssql
+    # Healthy once every database is open, not just when SQL Server answers: it accepts connections
+    # before it has opened the existing databases, and the app, refused by its own, would try to
+    # create it and crash.  (A null collation_name: online, but not yet accepting connections.)
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"IF EXISTS (SELECT * FROM sys.databases WHERE state <> 0 OR collation_name IS NULL) THROW 50000, 'Databases still opening', 1\" -b -o /dev/null"]
       interval: 5s
       timeout: 5s
       retries: 24
@@ -28,6 +31,9 @@ services:
     depends_on:
       sql:
         condition: service_healthy
+    # Only Compose waits for that: Docker Desktop's Start button and `docker start` don't.  Then the
+    # app can still start too early and crash, so let it try again.
+    restart: on-failure:10
     ports:
       - "8443:8443"
     env_file:
