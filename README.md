@@ -690,6 +690,11 @@ client tells the user so, in plain words, rather than showing the database's mes
 changed this data, so click Refresh to load the latest, then make the changes again and save
 (`CONCURRENCY_CONFLICT` in `error-handler.service.ts`).
 
+Two users who add the same skill don't conflict in that sense, since no record was changed by both:
+the second save breaks a rule, but only on the server.  The client then shows the rule's message
+and the same advice to refresh (`REFUSED_BY_SERVER`).  After a Refresh that discarded changes, a
+message says so, since the other user's skill looks just like the one that was refused.
+
 #### Editing the rules
 
 The rules can be edited by hand, or in the

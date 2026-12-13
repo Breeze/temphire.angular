@@ -3,7 +3,7 @@ import { MessageService } from '@openng/optimus-ui/api';
 import { ProblemTypes } from 'breeze-client';
 import { vi } from 'vitest';
 
-import { AppErrorHandler, CONCURRENCY_CONFLICT } from './error-handler.service';
+import { AppErrorHandler, CONCURRENCY_CONFLICT, REFUSED_BY_SERVER } from './error-handler.service';
 import { SERVER_UNREACHABLE } from './server-unreachable';
 
 describe('AppErrorHandler', () => {
@@ -60,6 +60,28 @@ describe('AppErrorHandler', () => {
     });
 
     expect(AppErrorHandler.describe(duplicate)).not.toEqual(CONCURRENCY_CONFLICT);
+  });
+
+  // Two users added the same skill: each save is valid on its own client, and the server refuses the second.
+  it('tells the user to refresh when the server finds a rule broken, after saying which', () => {
+    const errorMessage = 'A staffing resource must have each skill only once';
+    const refused = Object.assign(new Error(errorMessage), {
+      status: 403,
+      entityErrors: [{ errorMessage, isServerError: true }],
+    });
+
+    expect(AppErrorHandler.describe(refused)).toEqual({
+      summary: 'The changes could not be saved',
+      detail: `${errorMessage}\n${REFUSED_BY_SERVER}`,
+    });
+  });
+
+  it("does not suggest a refresh for the client's own validation errors", () => {
+    const invalid = Object.assign(new Error('Client side validation errors encountered'), {
+      entityErrors: [{ errorMessage: "'Description' is required", isServerError: false }],
+    });
+
+    expect(AppErrorHandler.describe(invalid).detail).toBe("'Description' is required");
   });
 
   // What provideBrowserGlobalErrorListeners passes on for the browser's ResizeObserver notice.
