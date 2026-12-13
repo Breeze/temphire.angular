@@ -10,7 +10,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { MessageService } from '@openng/optimus-ui/api';
 import { ErrorVisibility, ValidationService } from 'ideablade-validation';
 import { provideErrorVisibility, provideValidationScope } from 'ideablade-validation/angular';
 import { breezeIsNew } from 'ideablade-validation/breeze';
@@ -24,6 +23,7 @@ import { AppDialogService } from '../core/services/dialog.service';
 import { EventAggregator, SavedElsewhere } from '../core/services/event-aggregator';
 import { ResourceMgtUnitOfWork } from '../core/services/resource-mgt-unit-of-work';
 import { ResourceMgtUnitOfWorkManager } from '../core/services/resource-mgt-unit-of-work-manager';
+import { RefreshHandler } from '../core/services/refresh-handler';
 import { SaveHandler, type SaveOptions } from '../core/services/save-handler';
 import { ToolbarGroup, registerToolbarGroup } from '../core/services/toolbar.service';
 import { SHARED_UNIT_OF_WORK_KEY } from '../core/services/unit-of-work-manager';
@@ -35,12 +35,6 @@ import { describeProblems } from './resource-tabs';
 import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
 
 type EditMode = 'view' | 'edit';
-
-/** What the user is told after a Refresh that discarded unsaved changes. */
-const CHANGES_DISCARDED = {
-  summary: 'Latest data loaded',
-  detail: 'Your unsaved changes were discarded. You now see what is saved, including changes by other users.',
-};
 
 /**
  * Port of `ViewModels/StaffingResource/ResourceMgtViewModel.cs` +
@@ -94,7 +88,6 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
   private readonly errorHandler = inject(ErrorHandler);
   private readonly router = inject(Router);
   private readonly events = inject(EventAggregator);
-  private readonly messages = inject(MessageService);
 
   /** Only editors may add, change or delete; readers see the same screens read-only. */
   readonly mayEdit = inject(AuthService).canEditStaffing;
@@ -448,44 +441,15 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
     });
   }
 
-  /**
-   * Port of `StaffingResourceDetailViewModel.RefreshData`.  Reloads the resource in the mode it is
-   * in, discarding unsaved changes.
-   *
-   * When changes were discarded, a message says so, because the screen may not show it: after two
-   * users add the same skill, the second one's is replaced by the first one's, which looks the same.
-   */
+  private readonly refreshHandler = inject(RefreshHandler);
+
+  /** Port of `StaffingResourceDetailViewModel.RefreshData`: reloads in the mode the screen is in. */
   async refresh(): Promise<void> {
     const id = this.staffingResourceId();
     const unitOfWork = this.unitOfWork();
-    if (!id || !unitOfWork) {
-      return;
+    if (id && unitOfWork) {
+      await this.refreshHandler.refresh(unitOfWork, () => this.loadDetail(id, this.editMode()));
     }
-
-    const hadChanges = unitOfWork.hasChanges();
-    if (
-      hadChanges &&
-      (await this.dialogs.confirm(
-        'There are unsaved changes. Refreshing the data will discard all unsaved changes.',
-      )) !== 'ok'
-    ) {
-      return;
-    }
-
-    await this.run(async () => {
-      unitOfWork.clear();
-      if (!this.isReadOnly()) {
-        // The shared cache is as old as the sandbox was: Cancel would go back to the old data.
-        this.unitOfWorkManager.get(SHARED_UNIT_OF_WORK_KEY).clear();
-      }
-      await this.loadDetail(id, this.editMode());
-
-      if (hadChanges && this.staffingResource()) {
-        // An error about the discarded changes, such as a refused save, no longer applies.
-        this.messages.clear();
-        this.messages.add({ severity: 'info', ...CHANGES_DISCARDED, life: 6000 });
-      }
-    });
   }
 
   /**
@@ -548,8 +512,11 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
    *
    * The unit of work is chosen by edit mode - the shared one for viewing, a sandbox keyed on the
    * resource id for editing.
+   *
+   * @returns false when the resource no longer exists; the detail is closed then.
    */
-  private async loadDetail(id: string, editMode: EditMode): Promise<void> {
+  private async loadDetail(id: string, editMode: EditMode): Promise<boolean> {
+    let found = false;
     await this.run(async () => {
       const key = editMode === 'view' ? SHARED_UNIT_OF_WORK_KEY : id;
       const unitOfWork = this.unitOfWorkManager.get(key);
@@ -563,7 +530,9 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
       }
 
       this.attach(unitOfWork, resource, editMode);
+      found = true;
     });
+    return found;
   }
 
   private attach(

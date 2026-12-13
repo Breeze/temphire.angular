@@ -27,6 +27,15 @@ export interface SavedElsewhere {
   readonly staffingResourceIds: readonly string[];
 }
 
+/**
+ * A refresh of a unit of work: it was emptied, to be loaded again from the server.  A new object for
+ * every one.
+ */
+export interface RefreshedEvent {
+  /** The unit of work that was refreshed.  Held weakly, as in `SavedEvent`. */
+  readonly unitOfWork: WeakRef<object>;
+}
+
 /** A sign-out.  A new object for every one. */
 export type LoggedOutEvent = Readonly<Record<string, never>>;
 
@@ -40,12 +49,13 @@ export type LoggedOutEvent = Readonly<Record<string, never>>;
  * events; it knows nothing of who listens.
  *
  * An event is published once per occurrence and replaces the one before, so a reader sees the
- * latest; an effect runs once per change detection, so two saves in one task show as one.  Both
- * readers here only need to know that something was saved since they last looked.
+ * latest; an effect runs once per change detection, so two saves in one task show as one.  The
+ * readers here only need to know that something happened since they last looked.
  */
 @Injectable({ providedIn: 'root' })
 export class EventAggregator {
   private readonly _lastSave = signal<SavedEvent | null>(null);
+  private readonly _lastRefresh = signal<RefreshedEvent | null>(null);
   private readonly _lastLogout = signal<LoggedOutEvent | null>(null);
 
   /**
@@ -57,6 +67,12 @@ export class EventAggregator {
   readonly lastSave: Signal<SavedEvent | null> = this._lastSave.asReadonly();
 
   /**
+   * The latest refresh of a unit of work, or `null`: every unit-of-work manager drops its shared
+   * cache on it, as after a save.  Nothing was changed, so the search list doesn't reload.
+   */
+  readonly lastRefresh: Signal<RefreshedEvent | null> = this._lastRefresh.asReadonly();
+
+  /**
    * The latest sign-out, or `null`.  Port of Punch's `LoggedOutMessage`: every unit-of-work manager
    * forgets its units of work.
    */
@@ -65,6 +81,11 @@ export class EventAggregator {
   /** Called by a unit of work after every successful save. */
   saved(unitOfWork: object): void {
     this._lastSave.set({ unitOfWork: new WeakRef(unitOfWork) });
+  }
+
+  /** Called by a unit of work for every refresh (`UnitOfWork.refresh`). */
+  refreshed(unitOfWork: object): void {
+    this._lastRefresh.set({ unitOfWork: new WeakRef(unitOfWork) });
   }
 
   /** Called when a change was saved outside the app's units of work, such as by Quinn. */

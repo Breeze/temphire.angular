@@ -110,7 +110,7 @@ Punch was first called Cocktail, and its code still uses that name: the types be
 |---|---|---|
 | `IEntityManagerProvider` + `GlobalCache` + `GlobalCacheRepository<T>` | `entity-manager-provider.ts` | One master manager holds metadata + all lookups; every sandbox is `createEmptyCopy()` seeded via `exportEntities`/`importEntities`. This is the same trick `GlobalCacheRepository.OnManagerCreated` used, and it is why `QueryStrategy.CacheOnly` becomes `FetchStrategy.FromLocalCache` |
 | `IUnitOfWork` | `unit-of-work.ts` | Owns one `EntityManager` |
-| `IUnitOfWorkManager<T>` / `UnitOfWorkManager<T>` | `unit-of-work-manager.ts` | `UnitOfWorkManager<T extends UnitOfWork>`, a keyed cache: `Guid.Empty` → `SHARED_UNIT_OF_WORK_KEY`.  Generic as in the original, so each workspace has a manager for its own unit of work.  Its units of work announce their saves as events (`EventAggregator`), and every manager reacts to the saves and to sign-out in an `effect` of its own: it drops its shared cache, or forgets every unit of work.  Nothing calls a manager for either |
+| `IUnitOfWorkManager<T>` / `UnitOfWorkManager<T>` | `unit-of-work-manager.ts` | `UnitOfWorkManager<T extends UnitOfWork>`, a keyed cache: `Guid.Empty` → `SHARED_UNIT_OF_WORK_KEY`.  Generic as in the original, so each workspace has a manager for its own unit of work.  Its units of work announce their saves and refreshes as events (`EventAggregator`), and every manager reacts to those and to sign-out in an `effect` of its own: it drops its shared cache, or forgets every unit of work.  Nothing calls a manager for any of them |
 | `ResourceMgtUnitOfWorkManager` | `resource-mgt-unit-of-work-manager.ts` | `UnitOfWorkManager<ResourceMgtUnitOfWork>`, the one the Resource Management screens inject.  A new workspace gets one like it |
 | `IRepository<T>` | `repository.ts` | Punch filtered with LINQ expressions; `where` and `whereInCache` take a `Criteria<T>`, a plain object such as `{ lastName: { startsWith: 'S' } }` that the compiler checks against `T`, and `all` takes a checked `OrderBy<T>`.  It is Breeze's object form, imported as a type only, so callers never build a Breeze `Predicate` and the same object filters the server and the cache |
 | `StaffingResourceRepository` | `staffing-resource-repository.ts` | A subclass of the generic repository whose `withId` loads a resource with all of its children, as the original's `GetKeyQuery` included its addresses and phone numbers. Every caller gets a complete resource |
@@ -123,7 +123,7 @@ Punch was first called Cocktail, and its code still uses that name: the types be
 | `INavigator` | Angular router (`app.routes.ts`) | |
 | `IErrorHandler`, `ValidationErrorHandler` | `error-handler.service.ts` | Angular's global `ErrorHandler`. `provideBrowserGlobalErrorListeners()` passes it window errors and unhandled rejections, so a command that fails (called from a click) is reported without a try/catch in the component. A component catches only an error it acts on, such as rolling back a failed delete |
 | `IWorkspace` (`[ImportMany]` via MEF) | `WORKSPACES` array in `app.routes.ts` | Angular has no ambient discovery; the list is explicit |
-| `IEventAggregator`, `IMessageProcessor`, `EntityChangedMessage`, `SavedMessage` | `event-aggregator.ts`; `UnitOfWork.changes` / `UnitOfWork.hasChanges` signals | The event aggregator stays, for the app-wide messages: an event is a signal holding its latest occurrence (`lastSave`, `lastLogout`), set by a notification method (`saved`, `loggedOut`), and `IHandle<T>` becomes reading the signal.  The search list's `resource()` reads `lastSave`, so it reloads after a save in any workspace, and every unit-of-work manager reads it in an `effect`.  `EntityChangedMessage`, which concerned one unit of work, becomes a counter signal on it, bumped from the manager's `entityChanged` event |
+| `IEventAggregator`, `IMessageProcessor`, `EntityChangedMessage`, `SavedMessage` | `event-aggregator.ts`; `UnitOfWork.changes` / `UnitOfWork.hasChanges` signals | The event aggregator stays, for the app-wide messages: an event is a signal holding its latest occurrence (`lastSave`, `lastRefresh`, `lastLogout`), set by a notification method (`saved`, `refreshed`, `loggedOut`), and `IHandle<T>` becomes reading the signal.  The search list's `resource()` reads `lastSave`, so it reloads after a save in any workspace, and every unit-of-work manager reads it in an `effect`.  `EntityChangedMessage`, which concerned one unit of work, becomes a counter signal on it, bumped from the manager's `entityChanged` event |
 
 ### Screens
 
@@ -199,7 +199,10 @@ Two consequences are worth calling out because they are not obvious:
    resource on screen.  The save happened in the sandbox, so the shared manager still holds the
    children it loaded earlier — including any that were just deleted. A Breeze query merge never
    detaches entities the server omitted, so re-querying would not remove them; the cache has to be
-   cleared and re-seeded.
+   cleared and re-seeded.  **A refresh does the same** (`UnitOfWork.refresh()`,
+   `EventAggregator.lastRefresh`): a refreshed sandbox holds newer data than the shared cache, and
+   Cancel would go back to the older.  `UnitOfWork.clear()` announces nothing; the managers use it
+   on the shared units of work.
 2. **The manager holds its units of work weakly**, as Punch's did (Cocktail's `ObjectManager`
    kept them in a `WeakRefDictionary`): `WeakRef`s, with a `FinalizationRegistry` that removes the
    keys of collected ones.  A sandbox lives as long as the screen holds it; after a save or a
@@ -341,7 +344,8 @@ Everything below is a conscious departure from the original.
   validated, a deletion, calls `unitOfWork.commit()` directly.  Don't decide on the continuous
   `validateEntityStore()` result; it lags an edit by a moment.  What follows every save - dropping
   the shared caches, reloading the search list - comes from the saved event, so a new workspace's
-  manager does it with no code of its own.
+  manager does it with no code of its own.  Its Refresh goes through `RefreshHandler` in the same
+  way: `refresh(unitOfWork, reload)`, where `reload` is how the workspace loads what it shows.
 - **Never reach for the `EntityManager`.** Components and services work with data only through
   the unit of work: its repositories (queries, loads, and new entities where a screen
   creates them), services (searches and other queries) and `commit()` / `rollback()`, and the validation entity store.

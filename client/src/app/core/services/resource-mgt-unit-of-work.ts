@@ -4,7 +4,7 @@ import { EntityManagerProvider } from './entity-manager-provider';
 import { Repository } from './repository';
 import { StaffingResourceRepository } from './staffing-resource-repository';
 import { StaffingResourceSearchService } from './staffing-resource-search-service';
-import { UnitOfWork } from './unit-of-work';
+import { UnitOfWork, UnitOfWorkCallbacks } from './unit-of-work';
 
 /**
  * Port of `DomainServices/IResourceMgtUnitOfWork.cs` + `ResourceMgtUnitOfWork.cs`.
@@ -29,9 +29,9 @@ export class ResourceMgtUnitOfWork extends UnitOfWork {
   /** Port of `IResourceMgtUnitOfWork.Search`: the search pane's query. */
   readonly search: StaffingResourceSearchService;
 
-  constructor(emProvider: EntityManagerProvider, onCommitted?: () => void) {
+  constructor(emProvider: EntityManagerProvider, callbacks?: UnitOfWorkCallbacks) {
     // Every query and save of this unit of work goes to `ResourceMgtController`.
-    super(emProvider, environment.resourceMgtApiRoot, onCommitted);
+    super(emProvider, environment.resourceMgtApiRoot, callbacks);
 
     this.staffingResources = new StaffingResourceRepository(this.manager);
 
