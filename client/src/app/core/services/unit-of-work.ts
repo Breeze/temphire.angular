@@ -12,6 +12,14 @@ import {
 import { EntityManagerProvider } from './entity-manager-provider';
 import { EntityCtor, Repository } from './repository';
 
+/** What a unit of work tells its owner, the manager, which publishes it to the app. */
+export interface UnitOfWorkCallbacks {
+  /** Called after every successful save. */
+  readonly onCommitted?: () => void;
+  /** Called by every `refresh()`, once the unit of work is empty and before anything reloads. */
+  readonly onRefreshed?: () => void;
+}
+
 /**
  * Port of Punch's `UnitOfWork` (`DomainServices/ResourceMgtUnitOfWork.cs` and its base).
  *
@@ -64,13 +72,13 @@ export class UnitOfWork {
   /**
    * @param serviceName the URL root of the server controller of the workspace this unit of work
    *   belongs to: its queries and its saves go there, and nowhere else.
-   * @param onCommitted called after every successful save, so the owner can publish it.  This is
-   *   where Punch published `SavedMessage`: the manager announces it (`EventAggregator.saved`).
+   * @param callbacks called after every save and refresh, so the owner can publish them.  This is
+   *   where Punch published `SavedMessage`: the manager announces them (`EventAggregator`).
    */
   constructor(
     protected readonly emProvider: EntityManagerProvider,
     serviceName: string,
-    private readonly onCommitted: () => void = () => {},
+    private readonly callbacks: UnitOfWorkCallbacks = {},
   ) {
     this.manager = emProvider.newManager(serviceName);
     this.entityStore = breezeEntityStore(this.manager);
@@ -94,7 +102,7 @@ export class UnitOfWork {
     const saveOptions = new SaveOptions({ resourceName: 'SaveChanges' });
     const saveResult = await this.manager.saveChanges(null, saveOptions);
 
-    this.onCommitted();
+    this.callbacks.onCommitted?.();
 
     return saveResult.entities;
   }
@@ -104,9 +112,23 @@ export class UnitOfWork {
     this.manager.rejectChanges();
   }
 
-  /** Port of `IUnitOfWork.Clear` - drops everything and re-seeds the lookup entities. */
+  /**
+   * Port of `IUnitOfWork.Clear` - drops everything and re-seeds the lookup entities.  Announces
+   * nothing: the managers empty their shared units of work with it.  To reload what a screen shows,
+   * use `refresh()`.
+   */
   clear(): void {
     this.emProvider.clear(this.manager);
+  }
+
+  /**
+   * Drops everything, unsaved changes included, for the caller to load again from the server.  As
+   * after a save, what the shared units of work hold may be older than what is loaded next, so it is
+   * announced and every manager drops its shared cache: no screen has to.
+   */
+  refresh(): void {
+    this.clear();
+    this.callbacks.onRefreshed?.();
   }
 
   protected createRepository<T extends Entity>(

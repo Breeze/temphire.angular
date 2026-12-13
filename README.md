@@ -690,6 +690,17 @@ client tells the user so, in plain words, rather than showing the database's mes
 changed this data, so click Refresh to load the latest, then make the changes again and save
 (`CONCURRENCY_CONFLICT` in `error-handler.service.ts`).
 
+Two users who add the same skill don't conflict in that sense, since no record was changed by both:
+the second save breaks a rule, but only on the server.  The client then shows the rule's message
+and the same advice to refresh (`REFUSED_BY_SERVER`).  After a Refresh that discarded changes, a
+message says so, since the other user's skill looks just like the one that was refused.
+
+Refreshing goes through `RefreshHandler` (`core/services/refresh-handler.ts`), which every
+workspace uses, as it does `SaveHandler`: it asks before discarding changes, calls the unit of
+work's `refresh()`, has the workspace reload, and shows that message.  `refresh()` is announced as an
+event (`EventAggregator`), on which every unit-of-work manager drops its shared cache, as after a
+save, so Cancel doesn't go back to data older than what the sandbox has just loaded.
+
 #### Editing the rules
 
 The rules can be edited by hand, or in the

@@ -23,6 +23,7 @@ import { AppDialogService } from '../core/services/dialog.service';
 import { EventAggregator, SavedElsewhere } from '../core/services/event-aggregator';
 import { ResourceMgtUnitOfWork } from '../core/services/resource-mgt-unit-of-work';
 import { ResourceMgtUnitOfWorkManager } from '../core/services/resource-mgt-unit-of-work-manager';
+import { RefreshHandler } from '../core/services/refresh-handler';
 import { SaveHandler, type SaveOptions } from '../core/services/save-handler';
 import { ToolbarGroup, registerToolbarGroup } from '../core/services/toolbar.service';
 import { SHARED_UNIT_OF_WORK_KEY } from '../core/services/unit-of-work-manager';
@@ -440,27 +441,15 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
     });
   }
 
-  /** Port of `StaffingResourceDetailViewModel.RefreshData`. */
+  private readonly refreshHandler = inject(RefreshHandler);
+
+  /** Port of `StaffingResourceDetailViewModel.RefreshData`: reloads in the mode the screen is in. */
   async refresh(): Promise<void> {
     const id = this.staffingResourceId();
     const unitOfWork = this.unitOfWork();
-    if (!id || !unitOfWork) {
-      return;
+    if (id && unitOfWork) {
+      await this.refreshHandler.refresh(unitOfWork, () => this.loadDetail(id, this.editMode()));
     }
-
-    if (
-      unitOfWork.hasChanges() &&
-      (await this.dialogs.confirm(
-        'There are unsaved changes. Refreshing the data will discard all unsaved changes.',
-      )) !== 'ok'
-    ) {
-      return;
-    }
-
-    await this.run(async () => {
-      unitOfWork.clear();
-      await this.loadDetail(id, this.editMode());
-    });
   }
 
   /**
@@ -523,8 +512,11 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
    *
    * The unit of work is chosen by edit mode - the shared one for viewing, a sandbox keyed on the
    * resource id for editing.
+   *
+   * @returns false when the resource no longer exists; the detail is closed then.
    */
-  private async loadDetail(id: string, editMode: EditMode): Promise<void> {
+  private async loadDetail(id: string, editMode: EditMode): Promise<boolean> {
+    let found = false;
     await this.run(async () => {
       const key = editMode === 'view' ? SHARED_UNIT_OF_WORK_KEY : id;
       const unitOfWork = this.unitOfWorkManager.get(key);
@@ -538,7 +530,9 @@ export class ResourceMgtComponent implements CanComponentDeactivate {
       }
 
       this.attach(unitOfWork, resource, editMode);
+      found = true;
     });
+    return found;
   }
 
   private attach(

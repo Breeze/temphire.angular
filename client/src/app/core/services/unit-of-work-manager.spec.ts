@@ -4,15 +4,16 @@ import { vi } from 'vitest';
 
 import { EntityManagerProvider } from './entity-manager-provider';
 import { EventAggregator } from './event-aggregator';
-import type { UnitOfWork } from './unit-of-work';
+import type { UnitOfWork, UnitOfWorkCallbacks } from './unit-of-work';
 import { SHARED_UNIT_OF_WORK_KEY, UnitOfWorkManager } from './unit-of-work-manager';
 
-/** A unit of work as far as the managers see one: it can commit, report changes and be cleared. */
+/** A unit of work as far as the managers see one: it can commit, refresh, report changes and be cleared. */
 type FakeUnitOfWork = UnitOfWork & { commit(): Promise<void>; clear: ReturnType<typeof vi.fn> };
 
-function fakeUnitOfWork(onCommitted: () => void): FakeUnitOfWork {
+function fakeUnitOfWork({ onCommitted, onRefreshed }: UnitOfWorkCallbacks): FakeUnitOfWork {
   return {
-    commit: async () => onCommitted(),
+    commit: async () => onCommitted?.(),
+    refresh: () => onRefreshed?.(),
     hasChanges: () => false,
     clear: vi.fn(),
   } as unknown as FakeUnitOfWork;
@@ -20,13 +21,13 @@ function fakeUnitOfWork(onCommitted: () => void): FakeUnitOfWork {
 
 /** Two workspaces, each with its own kind of unit of work and its own manager. */
 class OrdersManager extends UnitOfWorkManager<FakeUnitOfWork> {
-  protected override newUnitOfWork(onCommitted: () => void) {
-    return fakeUnitOfWork(onCommitted);
+  protected override newUnitOfWork(callbacks: UnitOfWorkCallbacks) {
+    return fakeUnitOfWork(callbacks);
   }
 }
 class InvoicesManager extends UnitOfWorkManager<FakeUnitOfWork> {
-  protected override newUnitOfWork(onCommitted: () => void) {
-    return fakeUnitOfWork(onCommitted);
+  protected override newUnitOfWork(callbacks: UnitOfWorkCallbacks) {
+    return fakeUnitOfWork(callbacks);
   }
 }
 
@@ -136,6 +137,30 @@ describe('UnitOfWorkManager', () => {
 
     expect(ordersShared.clear).toHaveBeenCalledTimes(1);
     expect(invoicesShared.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops every workspace's shared cache after a refresh, except the one refreshed", () => {
+    const { orders, invoices } = setUp();
+    const ordersShared = orders.get(SHARED_UNIT_OF_WORK_KEY);
+    const invoicesShared = invoices.get(SHARED_UNIT_OF_WORK_KEY);
+
+    // Its own at once: the screen reloads right after, and Cancel goes back to the shared one.
+    orders.get('order-1').refresh();
+    expect(ordersShared.clear).toHaveBeenCalledTimes(1);
+    TestBed.tick();
+    expect(ordersShared.clear).toHaveBeenCalledTimes(1);
+    expect(invoicesShared.clear).toHaveBeenCalledTimes(1);
+
+    ordersShared.refresh();
+    TestBed.tick();
+    expect(ordersShared.clear).toHaveBeenCalledTimes(1);
+    expect(invoicesShared.clear).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not announce a refresh as a save: the search list has nothing to reload', () => {
+    const { orders, events } = setUp();
+    orders.get('order-1').refresh();
+    expect(events.lastSave()).toBeNull();
   });
 
   it('creates no shared unit of work just to clear it', async () => {
