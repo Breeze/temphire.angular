@@ -91,6 +91,8 @@ With a certificate from a public CA, drop that line.
 - ASP.NET Core's data protection keys (the sign-in cookie, antiforgery) live in the
   `dataprotection` volume, so a restart doesn't sign everyone out of the sign-in page.
 - `docker compose stop` stops both containers; `docker compose start` starts them again.
+  Started another way (Docker Desktop, `docker start`), the app doesn't wait for SQL Server: it may
+  crash and restart once or twice before it comes up.
 - `docker compose down` removes the containers; `docker compose down -v` also deletes the volumes,
   databases included, so the next start seeds them afresh.
 - After changing the code, `docker compose up --build -d` rebuilds the image and replaces the app
