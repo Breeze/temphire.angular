@@ -60,7 +60,7 @@ services:
       OAuth__SigningCertificate__Path: /certs/signing.pfx
       OAuth__EncryptionCertificate__Path: /certs/encryption.pfx
 
-      # Quinn's search_free_text: SQL Server Full-Text Search, which the sql image has, instead of
+      # Quinn's staffing_resource_free_text_search: SQL Server Full-Text Search, which the sql image has, instead of
       # the keyword search.  The server creates the full-text indexes at startup.
       FreeTextSearch__UseFullTextSearch: "true"
 

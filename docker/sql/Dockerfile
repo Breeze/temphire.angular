@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# SQL Server 2022 with Full-Text Search, for compose.yaml's sql service.  Quinn's search_free_text
+# SQL Server 2022 with Full-Text Search, for compose.yaml's sql service.  Quinn's staffing_resource_free_text_search
 # uses Full-Text Search when the server's FreeTextSearch:UseFullTextSearch is on, and
 # mcr.microsoft.com/mssql/server doesn't include it.  Nor can it be added to that image: its engine
 # isn't an apt package there, so apt would install a second one for mssql-server-fts to depend on.
