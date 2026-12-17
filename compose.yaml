@@ -5,8 +5,10 @@ name: temphire-angular
 
 services:
   sql:
-    # SQL Server 2022, Developer edition: free, for development and testing, not production.
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    # SQL Server 2022, Developer edition: free, for development and testing, not production.  With
+    # Full-Text Search, which the mcr.microsoft.com/mssql/server image lacks: docker/sql/Dockerfile.
+    build: docker/sql
+    image: temphire-angular-sql
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
@@ -57,6 +59,10 @@ services:
       AllowedClientOrigins__1: https://localhost:8443
       OAuth__SigningCertificate__Path: /certs/signing.pfx
       OAuth__EncryptionCertificate__Path: /certs/encryption.pfx
+
+      # Quinn's search_free_text: SQL Server Full-Text Search, which the sql image has, instead of
+      # the keyword search.  The server creates the full-text indexes at startup.
+      FreeTextSearch__UseFullTextSearch: "true"
 
       # Quinn: Ollama on this machine (the server's default provider), or Claude through app.env.
       # Not Agent__Provider here: environment would override app.env.

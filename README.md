@@ -25,6 +25,7 @@ one model, authentication, and entity classes generated from the server's model.
 - [Entity classes are generated](#entity-classes-are-generated)
 - [Quinn, the assistant](#quinn-the-assistant)
   - [Budgets and the usage page](#budgets-and-the-usage-page)
+  - [Full-Text Search or keyword search](#full-text-search-or-keyword-search)
 - [Signing in](#signing-in)
 - [The server](#the-server)
 - [Layout](#layout)
@@ -119,6 +120,8 @@ The look - cards with layered shadows on a soft gradient, in one blue - comes fr
   Angular 22 CLI itself accepts 22.22.3+, 24.15+ or 26+.
 - SQL Server **LocalDB**, or any SQL Server instance, and for Quinn, Ollama or an Anthropic API key:
   see the server's [prerequisites](https://github.com/Breeze/temphire.server#prerequisites).
+  An instance with Full-Text Search gives Quinn a better search of the people's summaries and past
+  jobs; see [Full-Text Search or keyword search](#full-text-search-or-keyword-search).
   Ollama needs a GPU with at least 4 GB of video memory for the default model: an NVIDIA card, some
   AMD cards, or Apple Silicon on a Mac.  Without one it runs on the processor, which is slow.
   Even with a GPU it answers nowhere near as fast as Claude, though the more powerful the GPU, the
@@ -198,15 +201,16 @@ available from the server's own origin and no CORS is involved.
 ### Running in Docker
 
 `Dockerfile` builds one image with the server and the client, and `compose.yaml` runs it next to
-SQL Server, in the Production environment over HTTPS:
+SQL Server with Full-Text Search, in the Production environment over HTTPS:
 
 ```powershell
 .\docker\New-TempHireSecrets.ps1    # passwords and certificates, in ~/.temphire/docker
 docker compose up --build -d        # then https://localhost:8443
 ```
 
-[docker/README.md](docker/README.md) has the details: what the script creates, Quinn with Ollama or
-Claude, the volumes, and what to change for a real deployment.
+[docker/README.md](docker/README.md) has the details: what the script creates, the SQL Server image
+with Full-Text Search, Quinn with Ollama or Claude, the volumes, and what to change for a real
+deployment.
 
 ---
 
@@ -341,6 +345,42 @@ The server's README explains the rest:
 [setting up Ollama](https://github.com/Breeze/temphire.server#setting-up-ollama),
 [setting up Claude](https://github.com/Breeze/temphire.server#setting-up-claude) and
 [budgets](https://github.com/Breeze/temphire.server#budgets-usage-and-quotas).
+
+### Full-Text Search or keyword search
+
+Quinn finds people by what their summaries and past jobs say, such as languages, degrees and
+certifications (*Who speaks French?*, *Who has a bachelor's degree?*), with the server's
+`search_free_text` tool.  It searches in one of two ways, chosen by the server's
+`FreeTextSearch:UseFullTextSearch` setting:
+
+| | Keyword search (the default) | SQL Server Full-Text Search |
+|---|---|---|
+| Needs | Any SQL Server, LocalDB included | A SQL Server instance with Full-Text Search installed |
+| Matches | The words of the question, without common words and simple endings ("speak" finds "speaks"), but not other forms of a word ("spoke"); it can match a word inside another | Every form of each word (`FREETEXTTABLE`) |
+| Ranks people | By how many of the words it finds | By relevance |
+| Quinn says, the first time in a conversation | That the database doesn't support full-text search, so the answer may miss people, and that a SQL Server with Full-Text Search gives better answers | That it used SQL Server's full-text search |
+
+The setup in [Running it](#running-it) runs on LocalDB, which never has Full-Text Search, so it uses
+the keyword search.  [Running in Docker](#running-in-docker) uses Full-Text Search: its SQL Server
+image has it, and `compose.yaml` turns it on.
+
+To use Full-Text Search when running the server yourself, point it at a SQL Server instance that has
+it and turn the setting on.  The SQL Server Developer, Standard and Enterprise Editions have it if
+"Full-Text and Semantic Extractions for Search" was checked in setup, and so does SQL Server 2025
+Express (before 2025, only Express *with Advanced Services*).  `SELECT
+SERVERPROPERTY('IsFullTextInstalled')` returns 1 on such an instance.  For the default instance on
+this machine:
+
+```
+cd server/TempHire.Server
+dotnet run -- --FreeTextSearch:UseFullTextSearch=true "--ConnectionStrings:TempHire=Server=localhost;Database=TempHire;Trusted_Connection=True;TrustServerCertificate=True" "--ConnectionStrings:TempHireIdentity=Server=localhost;Database=TempHireIdentity;Trusted_Connection=True;TrustServerCertificate=True"
+```
+
+For a named instance, write `Server=localhost\SQLEXPRESS` (or its name).  The server creates and
+seeds the databases there as it does on LocalDB, and creates the full-text catalog and indexes at
+startup if they are missing, so it works on an existing database too.  On an instance without
+Full-Text Search, it stops at startup and says so.  See the server's
+[Full-Text Search (optional)](https://github.com/Breeze/temphire.server#full-text-search-optional).
 
 ---
 
