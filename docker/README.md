@@ -3,7 +3,7 @@
 Runs TempHire, Angular client and server in one image, next to SQL Server, with Docker Compose:
 
 ```
-https://localhost:8443  ──►  app  (TempHire.Server, serving the Angular build)  ──►  sql  (SQL Server 2022)
+https://localhost:8443  ──►  app  (TempHire.Server, serving the Angular build)  ──►  sql  (SQL Server 2022, with Full-Text Search)
                                │
                                └──► Ollama on this machine (host.docker.internal:11434), or Claude
 ```
@@ -38,8 +38,36 @@ Then open <https://localhost:8443> and sign in as one of the sample users, for e
 `anna@harbor.test` with the password `password`.  The sign-in page doesn't list them: that's for
 Development only.
 
-The first start takes a minute: SQL Server initializes, then the server creates and seeds both
-databases.  `docker compose logs -f app` shows it.
+The first build takes a few minutes: it builds the SQL Server image as well (see below).  The first
+start takes another minute: SQL Server initializes, then the server creates and seeds both
+databases and their full-text indexes.  `docker compose logs -f app` shows it.
+
+## SQL Server with Full-Text Search
+
+Quinn's search of the people's summaries and past jobs (*Who speaks French?*) uses SQL Server
+Full-Text Search here, rather than the keyword search the server uses by default; see
+[Full-Text Search or keyword search](../README.md#full-text-search-or-keyword-search).
+`compose.yaml` turns it on for the app (`FreeTextSearch__UseFullTextSearch`), and the server
+creates the full-text catalog and indexes at startup, in new databases and existing ones alike.
+
+Microsoft's image, `mcr.microsoft.com/mssql/server`, doesn't include Full-Text Search, and it can't
+be added to it: SQL Server isn't installed there as an apt package, so installing
+`mssql-server-fts` would install a second SQL Server for it to depend on.  So `docker/sql/Dockerfile`
+builds the image `temphire-angular-sql` the way Microsoft's own examples do: Ubuntu 22.04 with
+`mssql-server`, `mssql-server-fts` and `mssql-tools18` (`sqlcmd`, for the health check) from
+Microsoft's package repository, installed together so their versions match, at the latest SQL
+Server 2022 update.  Its `mssql` user has the same user id as in Microsoft's image (10001), so a
+`sqldata` volume Microsoft's image created works with it as it is.
+
+- **Updates.**  The packages come from the repository when the image is built and are then cached
+  like any other layer.  For the latest SQL Server 2022 update, rebuild it without the cache:
+  `docker compose build --no-cache sql`, then `docker compose up -d`.
+- **Checking it.**  `SELECT SERVERPROPERTY('IsFullTextInstalled')` returns 1, and the app's log
+  says "Creating the full-text indexes for Quinn's free-text search." the first time it starts on
+  a database without them.
+- **The keyword search instead.**  Set `FreeTextSearch__UseFullTextSearch` to `"false"` in
+  `compose.yaml` (it is in `environment`, which `app.env` can't override), and run
+  `docker compose up -d`.  The indexes stay in the database, unused.
 
 ## What the script creates
 
@@ -106,6 +134,7 @@ This is a production-*like* setup, not a production deployment.  For one:
 - Keep the certificates and passwords in a secret store (Azure Key Vault, Docker secrets), not in
   files in a user profile.
 - Use a SQL Server edition licensed for production, or Azure SQL; set `ConnectionStrings__*` in
-  `app.env`.
+  `app.env`.  Keep `FreeTextSearch__UseFullTextSearch` on only if that server has Full-Text Search:
+  without it, the app stops at startup and says so.
 - Set `OAuth__Origins__0` to the public address; behind a proxy that terminates TLS, see the
   server's README on origins and forwarded headers.
