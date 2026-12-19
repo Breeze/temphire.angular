@@ -114,10 +114,10 @@ The look - cards with layered shadows on a soft gradient, in one blue - comes fr
 ## Prerequisites
 
 - [.NET SDK](https://dotnet.microsoft.com/download) — the 10.0 SDK or later
-- [Node.js](https://nodejs.org) **26.13.1**, the version pinned in `.node-version` (with npm 11.20.0).
-  With [nvs](https://github.com/jasongin/nvs), `nvs auto` (or `nvs auto on`) selects it, and adds
-  it if it is missing, in any directory of the repository; fnm reads the file as well.  The
-  Angular 22 CLI itself accepts 22.22.3+, 24.15+ or 26+.
+- [Node.js](https://nodejs.org) **26**, any minor version: `.node-version` pins only the major version.
+  With [nvs](https://github.com/jasongin/nvs), `nvs auto` (or `nvs auto on`) selects the newest
+  installed 26.x, and adds one if there is none, in any directory of the repository; fnm reads the
+  file as well.  The Angular 22 CLI itself accepts 22.22.3+, 24.15+ or 26+.
 - SQL Server **LocalDB**, or any SQL Server instance, and for Quinn, Ollama or an Anthropic API key:
   see the server's [prerequisites](https://github.com/Breeze/temphire.server#prerequisites).
   An instance with Full-Text Search gives Quinn a better search of the people's summaries and past
