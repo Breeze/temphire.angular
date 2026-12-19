@@ -2,13 +2,13 @@
 #
 # TempHire, Angular client: one image with the server and the client it serves.
 #   1. Node builds the client (production configuration: same-origin API, no dev server), with
-#      the Node version pinned in .node-version.
+#      the Node major version pinned in .node-version.
 #   2. The .NET SDK publishes the server (the server/ submodule).
 #   3. The ASP.NET Core runtime image runs the server, with the client in its wwwroot.
 # compose.yaml runs it next to SQL Server; see docker/README.md.
 
 # ---- 1. The client ------------------------------------------------------------------------------
-FROM node:26.13.1-slim AS client
+FROM node:26-slim AS client
 WORKDIR /src
 COPY client/package.json client/package-lock.json client/
 RUN cd client && npm ci --no-audit --no-fund
