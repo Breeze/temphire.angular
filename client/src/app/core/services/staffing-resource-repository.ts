@@ -44,7 +44,7 @@ export class StaffingResourceRepository extends Repository<StaffingResource> {
 
     const query = EntityQuery.from(StaffingResource)
       .where({ id: key })
-      .expand(['addresses', 'phoneNumbers', 'rates', 'skills', 'workExperience'].join(','));
+      .expand(['addresses', 'phoneNumbers', 'rates', 'skills', 'workExperience']);
 
     const results = await this.executeQuery(query);
 
