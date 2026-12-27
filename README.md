@@ -601,7 +601,7 @@ The validation rules are written once, on the server, in two places:
   it starts or not at all (the current job, To left empty); and a staffing resource has at least
   one address and one phone number, at most one address, one phone number and one rate of each
   type, no skill twice (whatever its case), has a date of birth once it has a hire date, and is at least 18 years old when hired.  That a date is a date is Breeze's own check, from the data types.  These use
-  [IdeaBlade.Validation / `ideablade-validation`](https://github.com/Breeze/ideablade-validation),
+  [IdeaBlade.Validation / `ideablade-validation`](https://github.com/Breeze/ideablade-validation) ([docs](https://breeze.github.io/ideablade-validation/)),
   which reads the same metadata on both sides.
 
 The metadata's global `breeze` validator brings in the annotations: on the client it runs Breeze's
@@ -665,7 +665,7 @@ The forms add no rules of their own; they show the verdict:
   an error the user causes shows at once, on every field it is about, touched or not.  Save stays
   enabled while rules are broken: clicking it shows every error, and a "Not saved" message says
   why nothing happened and where to look.  An entity added after that starts with its errors hidden again.  The
-  library's [Showing errors](https://github.com/Breeze/ideablade-validation/blob/main/docs/concepts.md#showing-errors-error-visibility)
+  library's [Showing errors](https://breeze.github.io/ideablade-validation/concepts#showing-errors-error-visibility)
   describes the rules.
 - **Rules about a whole entity**, such as "at least one address", have no field.  Validating the
   whole unit of work keeps them current - deleting a resource's last address breaks the resource's
